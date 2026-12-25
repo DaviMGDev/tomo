@@ -104,7 +104,7 @@ func NewAssetHandler(provider ActiveRootProvider) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		defer f.Close()
+		defer func() { _ = f.Close() }()
 
 		info, err := f.Stat()
 		if err != nil || !info.Mode().IsRegular() {

@@ -12,7 +12,7 @@ Um editor e leitor de Markdown local-first e multiplataforma (Linux, Windows e m
 
 ![Tela de edição do Tomo no tema escuro](docs/preview-edicao.jpg)
 
-> **Estado do projeto:** especificação (v1.1) e protótipo visual inicial concluídos; a implementação do aplicativo ainda **não começou**. O trabalho está organizado nas [issues](../../issues) — épicos, histórias e tarefas — e será alinhado à arquitetura web-first desacoplada e multi-tema definida na [SPEC](SPEC.md).
+> **Estado do projeto:** especificação (v1.1), protótipo visual inicial e **fundação técnica da Etapa 1 (`US-02`)** concluídos (`cmd/tomo-server`, `services/`, `internal/`, `frontend/`, Playwright E2E e CI multiplataforma). O trabalho seguinte está organizado nas [issues](../../issues).
 
 ## O que é o Tomo
 
@@ -43,7 +43,7 @@ No modo desktop, se já houver uma janela aberta, os caminhos são entregues a e
 | --- | --- |
 | [Especificação de produto e arquitetura](SPEC.md) | ✅ v1.1 escrita (multiplataforma, web-first → Wails, multi-tema) |
 | [Protótipo visual](prototipo.html) | ✅ 10 telas na variante inicial Fluent (claro e escuro) |
-| Aplicativo v1.0 | 🚧 planejado (Etapa 1: `tomo-server` + navegador; Etapa 2: porte Wails) |
+| Aplicativo v1.0 | 🚧 em desenvolvimento (`US-02` Etapa 1 concluída; próximas histórias no backlog) |
 | v1.1 — edição viva e fluxo avançado | 📋 histórias mapeadas (inclui desktop macOS e `--wait` multiplataforma) |
 | v1.2 — alcance | 📋 histórias mapeadas |
 
@@ -130,21 +130,71 @@ O trabalho é organizado em três níveis de issues, ligados pela hierarquia de 
 
 Labels de área (`area/*`) e `spike` ajudam a filtrar; os milestones separam as fases (`v1.0 — Fundação`, `v1.1 — Edição viva`, `v1.2 — Alcance`). Todas as histórias nascem sem tarefas pré-criadas para manter o backlog enxuto: as tarefas (sub-issues) são criadas ao iniciar cada história.
 
-O scaffold do app (Go core + `tomo-server` + frontend) e o pipeline de CI serão adicionados pelo primeiro épico; até lá não há comandos de build para rodar. As regras para agentes de código e pessoas contribuidoras estão em [`AGENTS.md`](AGENTS.md).
+### Comandos principais (Etapa 1)
+
+Os atalhos também estão reunidos no [`Taskfile.yml`](Taskfile.yml) (ex.: `task check`). Sem `task`, execute diretamente:
+
+```bash
+# Backend Go (checks e testes)
+go vet ./...
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
+go test -race -count=1 ./...   # no Windows: go test -count=1 ./...
+go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+# Frontend (a partir de frontend/)
+npm ci
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm audit --omit=dev --audit-level=high
+
+# Build final com frontend embutido (a partir da raiz, após npm run build)
+go build -tags embed_frontend -o bin/tomo-server ./cmd/tomo-server
+
+# E2E Playwright contra o tomo-server real (na primeira vez: npx playwright install chromium)
+cd frontend
+TOMO_SERVER_BIN=../bin/tomo-server npm run test:e2e
+# PowerShell (Windows): $env:TOMO_SERVER_BIN='..\bin\tomo-server.exe'; npm run test:e2e
+```
+
+Para executar o servidor local com o frontend embutido:
+
+```bash
+./bin/tomo-server --no-open
+```
+
+As regras detalhadas para agentes de código e pessoas contribuidoras estão em [`AGENTS.md`](AGENTS.md).
 
 ## Estrutura do repositório
 
 ```
 .
+├─ cmd/tomo-server/         # Etapa 1: binário HTTP/SSE local (127.0.0.1)
+├─ internal/
+│  ├─ brand/                # constantes da marca e identificadores
+│  ├─ cli/                  # parser puro pt-BR do tomo-server
+│  ├─ platform/             # diretórios XDG/AppData/macOS e abertura no navegador
+│  ├─ security/             # PathGuard e asset_handler.go único (/assets/ e tomo-local://)
+│  ├─ theme/                # detecção GTK/Qt/SO e guarda de contraste WCAG AA
+│  └─ transport/http/       # bind loopback, token/CSRF, Host/Origin, RPC e SSE
+├─ services/                # núcleo Go puro (AppService, EventBus, Result[T])
+├─ frontend/                # Vite 8 + React 18 + TS + Zustand + Radix UI + Lucide
+│  ├─ e2e/                  # Playwright E2E contra tomo-server real
+│  ├─ embed_{dev,prod}.go   # embutimento de frontend/dist via -tags embed_frontend
+│  └─ src/                  # services/, stores/, components/, styles/themes/tomo.css, i18n/
+├─ testdata/                # fixtures compartilhadas (Go + TS)
+├─ docs/                    # imagens de prévia do protótipo
+├─ Taskfile.yml             # automação local multiplataforma
+├─ .golangci.yml            # regras golangci-lint v2
+├─ .github/                 # CI multiplataforma (ubuntu + windows) e template de PR
 ├─ SPEC.md                  # especificação de produto e arquitetura (fonte da verdade)
 ├─ prototipo.html           # protótipo visual inicial (variante Fluent), offline e autocontido
 ├─ README.md
-├─ AGENTS.md                # guia para agentes de código e contribuidores
-├─ docs/                    # imagens de prévia do protótipo
-└─ .github/                 # template de pull request
+└─ AGENTS.md                # guia para agentes de código e contribuidores
 ```
 
-Quando o aplicativo nascer, a estrutura sugerida (SPEC §9.2) será `cmd/tomo-server/`, `cmd/tomo/`, `internal/` (incluindo `transport/{http,wails}`, `theme` e `platform/{windows,linux,darwin}`), `services/`, `frontend/` (incluindo `services/transport*` e `styles/themes/{tomo,fluent,gtk,qt}.css`), `build/`, `testdata/` e `docs/`.
+Na sequência da v1.0 entrarão os demais pacotes da SPEC §9.2 (`internal/workspace`, `internal/documents`, `internal/watcher`, `internal/config`, `internal/sessions`, `internal/indexcache`, CodeMirror 6, Web Worker Markdown/índice, temas `fluent`/`gtk`/`qt`) e, na Etapa 2, `cmd/tomo/`, `internal/transport/wails/` e `build/`.
 
 ## Licença
 
