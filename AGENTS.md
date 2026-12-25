@@ -10,9 +10,11 @@ Guia para agentes de código (e para qualquer pessoa) que trabalham no repositó
 
 ## Estado atual do repositório
 
-- **Existe:** `SPEC.md` (v1.1), `prototipo.html`, `README.md`, `AGENTS.md`, `docs/` (prévias do protótipo) e `.github/PULL_REQUEST_TEMPLATE.md`.
-- **Ainda não existe:** `go.mod`, `cmd/`, `frontend/`, `build/`, scaffold Go/`tomo-server`/Wails, CI. Tudo isso nasce no épico **E1 — Fundação técnica e shell do app**.
-- **Não invente comandos.** Antes do scaffold não há build nem testes para rodar. Quando o E1 existir, os comandos e scripts são os da SPEC §9.16 e devem ser atualizados aqui e no README.
+- **Existe:** `SPEC.md` (v1.1), `prototipo.html`, `README.md`, `AGENTS.md`, `docs/`, `testdata/`, `go.mod` (`go 1.26.12`, com `ignore frontend/node_modules`), `cmd/tomo-server/`, `services/` (puro Go), `internal/` (`brand`, `cli`, `platform`, `security`, `theme`, `transport/http`), `frontend/` (Vite 8 + React 18 + TS + Zustand + Radix UI + Lucide + Vitest + Playwright + tokens `--tomo-*` / tema `tomo`), `Taskfile.yml`, `.golangci.yml`, `.github/workflows/ci.yml` e `.github/PULL_REQUEST_TEMPLATE.md`.
+- **Ainda não existe:** `cmd/tomo/`, `internal/transport/wails/`, `build/` (Etapa 2 — porte Wails v3.2), `internal/workspace/`, `internal/documents/`, `internal/watcher/`, `internal/config/`, `internal/sessions/`, `internal/indexcache/`, temas `fluent`/`gtk`/`qt`, CodeMirror 6 e Web Worker Markdown/índice (próximas histórias da Etapa 1).
+- **Comandos reais (SPEC §9.16, também disponíveis no `Taskfile.yml`):**
+  - Go: `go vet ./...`, `go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run`, `go test -race -count=1 ./...` (Linux) / `go test -count=1 ./...` (Windows), `go build ./cmd/tomo-server`, `go build -tags embed_frontend -o bin/tomo-server ./cmd/tomo-server`, `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...`.
+  - Frontend (em `frontend/`): `npm run dev`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run bench:index`, `TOMO_SERVER_BIN=../bin/tomo-server npm run test:e2e`, `npm audit --omit=dev --audit-level=high`.
 - `prototipo.html` é referência visual e de interação inicial na **variante Fluent** (arquivo único, offline, sem dependências). Ele não é o aplicativo e não deve ser usado como base de código do frontend.
 
 ## Regras que não podem ser quebradas
@@ -42,7 +44,7 @@ A `main` é protegida por ruleset: **sem push direto, sem force-push, sem apagar
 5. PRs pequenos e verdes. Merge por **squash** ou **rebase**; merge commit é bloqueado pelo histórico linear. A branch é apagada após o merge (configuração do repositório).
 6. Nunca commite segredos, binários de build, `node_modules`, `frontend/dist`, logs ou arquivos gerados. Eles já estão no `.gitignore`.
 
-Enquanto não houver CI (E1), os checks são locais e devem ser registrados no PR. Depois do E1, o pipeline da §9.16 é obrigatório.
+O pipeline de CI da §9.16 (`.github/workflows/ci.yml`, matriz `ubuntu-latest` + `windows-latest`) é obrigatório em todos os PRs.
 
 ## Issues: épicos, histórias e tarefas
 
@@ -68,7 +70,7 @@ Uma tarefa ou história só está pronta quando:
 
 - Os critérios de aceite da issue estão atendidos e, quando citam um `AC-xx` da SPEC (§3.5), o comportamento foi verificado por teste ou manualmente (Apêndice B).
 - Há testes automatizados na camada certa: Go (`go test`, tabelas, fuzz para caminhos/normalização/temas, testes de contrato HTTP/SSE), Vitest/fast-check (resolução de links, refactor, índice, contraste), Playwright contra `tomo-server` real para fluxos de UI e, quando aplicável, benchmark (`npm run bench:index`).
-- Os checks passam sem warnings novos: `go vet ./...`, `golangci-lint run`, `go test ./...`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `go build ./cmd/tomo-server` (a partir do E1) e o CI está verde.
+- Os checks passam sem warnings novos: `go vet ./...`, `golangci-lint run`, `go test ./...`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `go build ./cmd/tomo-server`, `npm run test:e2e`, `govulncheck ./...`, `npm audit --omit=dev --audit-level=high` e o CI está verde.
 - Mudanças da **Etapa 1** passaram por smoke test no `tomo-server` real no navegador; mudanças da **Etapa 2** que tocam Wails, janela, CLI, single-instance, titlebar/Mica, integração GTK/Qt, diálogos nativos ou watcher desktop passaram por **smoke test no executável Wails real** — `vite dev` não basta (R1–R3).
 - Nada de rede externa (servidor local restrito a `127.0.0.1` autenticado), nada gravado na pasta do usuário e nenhum `dangerouslySetInnerHTML` foram introduzidos (AC-05, AC-24, AC-25, §6.9, §9.14).
 - Acessibilidade e tokens semânticos de tema (`tomo`/`fluent`/`gtk`/`qt`) preservados: foco visível, navegação por teclado, rótulos e contraste WCAG AA (AC-26).

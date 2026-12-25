@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  stage1:
+    name: Etapa 1 (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Configurar Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Go vet
+        run: go vet ./...
+
+      - name: golangci-lint
+        run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
+
+      - name: Testes Go (Linux com -race)
+        if: runner.os == 'Linux'
+        run: go test -race -count=1 ./...
+
+      - name: Testes Go (Windows)
+        if: runner.os == 'Windows'
+        run: go test -count=1 ./...
+
+      - name: Instalar dependências do frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Typecheck do frontend
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Lint e formatação do frontend
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Testes unitários e de componente (Vitest)
+        working-directory: frontend
+        run: npm test
+
+      - name: Build do frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Build do tomo-server (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          go build ./cmd/tomo-server
+          rm -f tomo-server
+          go build -tags embed_frontend -o bin/tomo-server ./cmd/tomo-server
+
+      - name: Build do tomo-server (Windows — dev)
+        if: runner.os == 'Windows'
+        run: go build -o bin/tomo-server-dev.exe ./cmd/tomo-server
+
+      - name: Build do tomo-server (Windows — embed_frontend)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Remove-Item -Force -ErrorAction SilentlyContinue bin/tomo-server-dev.exe
+          go build -tags embed_frontend -o bin/tomo-server.exe ./cmd/tomo-server
+
+      - name: Instalar Chromium do Playwright (Linux)
+        if: runner.os == 'Linux'
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Instalar Chromium do Playwright (Windows)
+        if: runner.os == 'Windows'
+        working-directory: frontend
+        run: npx playwright install chromium
+
+      - name: Testes E2E Playwright contra tomo-server real (Linux)
+        if: runner.os == 'Linux'
+        working-directory: frontend
+        env:
+          TOMO_SERVER_BIN: ${{ github.workspace }}/bin/tomo-server
+        run: npm run test:e2e
+
+      - name: Testes E2E Playwright contra tomo-server real (Windows)
+        if: runner.os == 'Windows'
+        working-directory: frontend
+        env:
+          TOMO_SERVER_BIN: ${{ github.workspace }}\bin\tomo-server.exe
+        run: npm run test:e2e
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+      - name: npm audit (dependências de produção)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high

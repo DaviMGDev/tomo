@@ -1,0 +1,87 @@
+version: '3'
+
+vars:
+  SERVER_BIN: '{{if eq OS "windows"}}bin/tomo-server.exe{{else}}bin/tomo-server{{end}}'
+
+tasks:
+  dev:server:
+    desc: Inicia o servidor local tomo-server em modo desenvolvimento (127.0.0.1)
+    cmds:
+      - go run ./cmd/tomo-server --no-open
+
+  dev:frontend:
+    desc: Inicia o Vite dev server (configure TOMO_SERVER_AUTH_URL para o proxy autenticado)
+    dir: frontend
+    cmds:
+      - npm run dev
+
+  build:frontend:
+    desc: Executa typecheck e gera o bundle de produção em frontend/dist
+    dir: frontend
+    cmds:
+      - npm run build
+
+  build:server:
+    desc: Compila o binário tomo-server sem frontend embutido
+    cmds:
+      - go build -o {{.SERVER_BIN}} ./cmd/tomo-server
+
+  build:server:embed:
+    desc: Compila o frontend e embute frontend/dist no binário tomo-server
+    deps: [build:frontend]
+    cmds:
+      - go build -tags embed_frontend -o {{.SERVER_BIN}} ./cmd/tomo-server
+
+  lint:go:
+    desc: Executa go vet e golangci-lint no código Go
+    cmds:
+      - go vet ./...
+      - go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
+
+  lint:frontend:
+    desc: Executa ESLint e verificação Prettier no frontend
+    dir: frontend
+    cmds:
+      - npm run lint
+
+  typecheck:
+    desc: Verifica tipos TypeScript no frontend
+    dir: frontend
+    cmds:
+      - npm run typecheck
+
+  test:go:
+    desc: Executa testes Go unitários
+    cmds:
+      - '{{if eq OS "windows"}}go test -count=1 ./...{{else}}go test -race -count=1 ./...{{end}}'
+
+  test:frontend:
+    desc: Executa testes unitários e de componente (Vitest)
+    dir: frontend
+    cmds:
+      - npm test
+
+  test:e2e:
+    desc: Compila tomo-server com frontend embutido e executa testes E2E Playwright
+    deps: [build:server:embed]
+    dir: frontend
+    cmds:
+      - npm run test:e2e
+
+  vuln:
+    desc: Executa govulncheck e npm audit (omit=dev)
+    cmds:
+      - go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - npm --prefix frontend audit --omit=dev --audit-level=high
+
+  check:
+    desc: Executa verificações completas da Etapa 1 (lint, typecheck, testes, build, E2E e segurança)
+    cmds:
+      - task: lint:go
+      - task: test:go
+      - task: typecheck
+      - task: lint:frontend
+      - task: test:frontend
+      - task: build:server
+      - task: test:e2e
+      - task: vuln

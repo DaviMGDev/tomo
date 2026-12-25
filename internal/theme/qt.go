@@ -58,11 +58,12 @@ func ParseKDEGlobals(content []byte) (RawPalette, ColorScheme, bool) {
 				}
 			}
 		case "Colors:View":
-			if key == "BackgroundNormal" {
+			switch key {
+			case "BackgroundNormal":
 				if norm, ok := parseKDERTriplet(val); ok {
 					raw.BgContent = norm
 				}
-			} else if key == "ForegroundNormal" {
+			case "ForegroundNormal":
 				if norm, ok := parseKDERTriplet(val); ok {
 					raw.Fg = norm
 				}

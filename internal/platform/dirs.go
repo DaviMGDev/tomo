@@ -4,7 +4,7 @@ package platform
 import (
 	"errors"
 	"os"
-	"path/filepath"
+	"path"
 	"runtime"
 	"strings"
 
@@ -63,36 +63,36 @@ func ResolveAppDirsWithEnv(goos string, getenv func(string) string, homeDir stri
 		if homeDir == "" {
 			return AppDirs{}, errors.New("unable to determine macOS home directory")
 		}
-		dataDir = filepath.Join(homeDir, "Library", "Application Support", brand.Name)
-		cacheDir = filepath.Join(homeDir, "Library", "Caches", brand.Name)
+		dataDir = path.Join(homeDir, "Library", "Application Support", brand.Name)
+		cacheDir = path.Join(homeDir, "Library", "Caches", brand.Name)
 
 	default:
 		xdgConfig := strings.TrimSpace(getenv("XDG_CONFIG_HOME"))
 		if xdgConfig != "" && strings.HasPrefix(xdgConfig, "/") {
-			dataDir = filepath.Join(xdgConfig, brand.Slug)
+			dataDir = path.Join(xdgConfig, brand.Slug)
 		} else {
 			if homeDir == "" {
 				return AppDirs{}, errors.New("unable to determine XDG config directory")
 			}
-			dataDir = filepath.Join(homeDir, ".config", brand.Slug)
+			dataDir = path.Join(homeDir, ".config", brand.Slug)
 		}
 		xdgCache := strings.TrimSpace(getenv("XDG_CACHE_HOME"))
 		if xdgCache != "" && strings.HasPrefix(xdgCache, "/") {
-			cacheDir = filepath.Join(xdgCache, brand.Slug)
+			cacheDir = path.Join(xdgCache, brand.Slug)
 		} else {
 			if homeDir == "" {
 				return AppDirs{}, errors.New("unable to determine XDG cache directory")
 			}
-			cacheDir = filepath.Join(homeDir, ".cache", brand.Slug)
+			cacheDir = path.Join(homeDir, ".cache", brand.Slug)
 		}
 	}
 
 	return AppDirs{
 		DataDir:    dataDir,
 		CacheDir:   cacheDir,
-		LogsDir:    filepath.Join(dataDir, "logs"),
-		BackupsDir: filepath.Join(dataDir, "backups", "conflicts"),
-		IndexDir:   filepath.Join(cacheDir, "index"),
+		LogsDir:    path.Join(dataDir, "logs"),
+		BackupsDir: path.Join(dataDir, "backups", "conflicts"),
+		IndexDir:   path.Join(cacheDir, "index"),
 	}, nil
 }
 

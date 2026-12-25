@@ -2,7 +2,7 @@ package theme
 
 import (
 	"os"
-	"path/filepath"
+	"path"
 	"runtime"
 	"strings"
 )
@@ -55,7 +55,7 @@ func Detect(goos string, getenv func(string) string, readFile func(string) ([]by
 			} else if gtkTheme != "" {
 				result.ColorScheme = ColorSchemeLight
 			}
-			if data, ok := readConfigFile(getenv, readFile, filepath.Join("gtk-4.0", "gtk.css")); ok {
+			if data, ok := readConfigFile(getenv, readFile, path.Join("gtk-4.0", "gtk.css")); ok {
 				raw := ParseGTKColors(data)
 				if p, ok := SanitizePalette(raw); ok {
 					result.Palette = p
@@ -90,9 +90,9 @@ func readConfigFile(getenv func(string) string, readFile func(string) ([]byte, e
 		if home == "" {
 			return nil, false
 		}
-		base = filepath.Join(home, ".config")
+		base = path.Join(home, ".config")
 	}
-	data, err := readFile(filepath.Join(base, rel))
+	data, err := readFile(path.Join(base, rel))
 	if err != nil || len(data) == 0 || len(data) > 256*1024 {
 		return nil, false
 	}
