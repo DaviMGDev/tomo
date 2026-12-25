@@ -113,7 +113,7 @@ O trabalho é organizado em três níveis de issues, ligados pela hierarquia de 
 | **História** (`US-xx`) | `story` | Uma capacidade entregável do ponto de vista de quem usa, com critérios de aceite |
 | **Tarefa** | `task` | Unidade de trabalho pequena e verificável, com definição de pronto |
 
-Labels de área (`area/*`) e `spike` ajudam a filtrar; os milestones separam as fases (`v1.0 — Fundação`, `v1.1 — Edição viva`, `v1.2 — Alcance`). As histórias da v1.1 e da v1.2 ainda não têm tarefas detalhadas: elas são criadas ao iniciar cada história.
+Labels de área (`area/*`) e `spike` ajudam a filtrar; os milestones separam as fases (`v1.0 — Fundação`, `v1.1 — Edição viva`, `v1.2 — Alcance`). Todas as histórias nascem sem tarefas pré-criadas para manter o backlog enxuto: as tarefas (sub-issues) são criadas ao iniciar cada história.
 
 O scaffold do app (Go + Wails + frontend) e o pipeline de CI serão adicionados pelo primeiro épico; até lá não há comandos de build para rodar. As regras para agent de código e pessoas contribuidoras estão em [`AGENTS.md`](AGENTS.md).
 

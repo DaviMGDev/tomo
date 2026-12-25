@@ -53,9 +53,9 @@ O trabalho é acompanhado em três níveis, ligados pela **hierarquia nativa de 
 | **Tarefa** | `task` | — | Código + testes da tarefa entregues, DoD abaixo atendida |
 
 - **Milestones:** `v1.0 — Fundação` (E1–E8), `v1.1 — Edição viva` (E9–E10) e `v1.2 — Alcance` (E11). Epics, histórias e tarefas ficam no milestone da sua fase.
-- **Labels:** `epic`, `story`, `task`, `spike` e áreas (`area/files`, `area/editor`, `area/markdown`, `area/index`, `area/ui`, `area/cli`, `area/quality`).
+- **Labels:** `epic`, `story`, `task`, `spike` e áreas (`area/core`, `area/files`, `area/editor`, `area/markdown`, `area/index`, `area/ui`, `area/cli`, `area/quality`).
 - **Ordem de ataque:** siga as ondas do épico **E1** (spike → scaffold → shell) e destrave os épicos seguintes conforme as dependências indicadas nas histórias. A ordem sugerida dos épicos está no corpo de cada épico e no roadmap da SPEC §10.
-- **Histórias da v1.1 e da v1.2** ainda não têm tarefas: crie as tarefas (sub-issues da história) ao começar a história e detalhe-as com o que a SPEC §10 já especifica.
+- **Todas as histórias nascem sem tarefas pré-criadas** para manter o backlog enxuto: crie as tarefas (sub-issues da história) ao iniciar cada história.
 - **Ao terminar uma tarefa:** marque os checkboxes do corpo quando o critério for realmente verificável, feche a issue pelo PR (`Closes #N`) e verifique se a história mãe já pode ser fechada.
 - **Lacuna ou contradição na SPEC:** não decida em silêncio. Abra uma issue (label `question` ou `task` em `area/quality`) ou proponha um PR de documentação atualizando `SPEC.md` — e, se a mudança for visual ou de interação, ajuste `prototipo.html` e as issues afetadas no mesmo PR ou em issues ligadas.
 - **Mudança de escopo:** atualize primeiro a SPEC e as issues (histórias/tarefas) e só depois o código, para o backlog não divergir da realidade.
