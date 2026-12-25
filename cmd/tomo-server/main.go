@@ -3,13 +3,16 @@ package main
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
 
+	"github.com/DaviMGDev/tomo/frontend"
 	"github.com/DaviMGDev/tomo/internal/brand"
 	"github.com/DaviMGDev/tomo/internal/cli"
 	"github.com/DaviMGDev/tomo/internal/platform"
@@ -62,11 +65,17 @@ func run(args []string) int {
 		Logger:       logger,
 	})
 
+	var execDefaultDir string
+	if exe, exeErr := os.Executable(); exeErr == nil {
+		execDefaultDir = filepath.Join(filepath.Dir(exe), "frontend", "dist")
+	}
+	staticFS := resolveStaticFS(frontend.DistFS(), os.Getenv("TOMO_STATIC_DIR"), execDefaultDir, logger)
 	srv, err := httptransport.NewServer(httptransport.Options{
 		Host:       "127.0.0.1",
 		Port:       cfg.Port,
 		AppService: appSvc,
 		EventBus:   bus,
+		StaticFS:   staticFS,
 		Logger:     logger,
 	})
 	if err != nil {
@@ -110,4 +119,32 @@ func newLogger() *slog.Logger {
 		level = slog.LevelDebug
 	}
 	return slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
+}
+
+func resolveStaticFS(embedded fs.FS, envDir, defaultDir string, logger *slog.Logger) fs.FS {
+	if embedded != nil {
+		if info, err := fs.Stat(embedded, "index.html"); err == nil && !info.IsDir() {
+			return embedded
+		}
+		if logger != nil {
+			logger.Warn("embedded static FS is missing index.html", "component", "boot")
+		}
+	}
+	if d := strings.TrimSpace(envDir); d != "" {
+		if dirHasRegularIndex(d) {
+			return os.DirFS(d)
+		}
+		if logger != nil {
+			logger.Warn("TOMO_STATIC_DIR ignored: missing regular index.html", "component", "boot", "dir", d)
+		}
+	}
+	if d := strings.TrimSpace(defaultDir); d != "" && dirHasRegularIndex(d) {
+		return os.DirFS(d)
+	}
+	return nil
+}
+
+func dirHasRegularIndex(dir string) bool {
+	info, err := os.Lstat(filepath.Join(dir, "index.html"))
+	return err == nil && info.Mode().IsRegular()
 }

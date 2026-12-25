@@ -1,0 +1,57 @@
+/* Tokens estruturais e tipográficos independentes de tema (SPEC §5.17).
+ * Fontes exclusivamente locais/do sistema — zero CDN. */
+:root {
+  --tomo-font-sans:
+    ui-sans-serif, system-ui, 'Segoe UI Variable Text', 'Cantarell', 'Noto Sans', sans-serif;
+  --tomo-font-mono: 'JetBrains Mono', 'Cascadia Code', 'Liberation Mono', ui-monospace, monospace;
+
+  /* Rampa tipográfica (px/line-height) */
+  --tomo-text-caption: 0.75rem;
+  --tomo-leading-caption: 1rem;
+  --tomo-text-body: 0.875rem;
+  --tomo-leading-body: 1.25rem;
+  --tomo-text-subtitle: 1rem;
+  --tomo-leading-subtitle: 1.375rem;
+  --tomo-text-title: 1.25rem;
+  --tomo-leading-title: 1.625rem;
+  --tomo-text-title-lg: 1.75rem;
+  --tomo-leading-title-lg: 2.25rem;
+
+  /* Espaçamento em grade de 4 px */
+  --tomo-space-1: 4px;
+  --tomo-space-2: 8px;
+  --tomo-space-3: 12px;
+  --tomo-space-4: 16px;
+  --tomo-space-5: 20px;
+  --tomo-space-6: 24px;
+  --tomo-space-8: 32px;
+
+  /* Alturas canônicas da interface */
+  --tomo-height-topbar: 48px;
+  --tomo-height-statusbar: 28px;
+  --tomo-height-control: 32px;
+
+  /* Raios padrão (sobrescritos por cada arquivo de tema) */
+  --tomo-radius-sm: 6px;
+  --tomo-radius-md: 8px;
+  --tomo-radius-lg: 10px;
+  --tomo-radius-pill: 999px;
+
+  /* Foco */
+  --tomo-focus-width: 2px;
+  --tomo-focus-offset: 2px;
+
+  /* Movimento (SPEC §5.17) */
+  --tomo-duration-fast: 150ms;
+  --tomo-duration-flyout: 200ms;
+  --tomo-duration-dialog: 250ms;
+  --tomo-ease-out: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --tomo-duration-fast: 1ms;
+    --tomo-duration-flyout: 1ms;
+    --tomo-duration-dialog: 1ms;
+  }
+}
