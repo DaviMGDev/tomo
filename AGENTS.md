@@ -6,7 +6,7 @@ Guia para agentes de código (e para qualquer pessoa) que trabalham no repositó
 
 1. **[SPEC.md](SPEC.md)** — fonte da verdade de produto, UX e arquitetura. Em conflito entre código e SPEC, a SPEC ganha (ou a SPEC é atualizada de propósito, via PR).
 2. **[README.md](README.md)** — visão geral, estado do projeto e fluxo de desenvolvimento.
-3. **Issues do repositório** — o trabalho planejado. Cada issue é um épico, uma história ou uma tarefa, e traz critérios de aceite e referências à SPEC. *(Nota: as issues existentes foram criadas sobre a SPEC v1.0 e serão alinhadas à v1.1 em seguida.)*
+3. **Issues do repositório** — o trabalho planejado. Cada issue é um épico, uma história ou uma tarefa, e traz critérios de aceite e referências à SPEC.
 
 ## Estado atual do repositório
 
@@ -29,6 +29,7 @@ Guia para agentes de código (e para qualquer pessoa) que trabalham no repositó
 10. **Idioma** (§2.3, §5.16). Código e identificadores em inglês. UI, mensagens ao usuário, documentação, issues, PRs e commits (assunto) em pt-BR. Textos de UI ficam em `frontend/src/i18n/pt-BR.ts`, não espalhados em componentes.
 11. **Acessibilidade e teclado** (§5.15, P4). Toda ação frequente tem atalho e comando na paleta. Nunca remova foco visível, navegação por teclado ou rótulos acessíveis sem substituto equivalente.
 12. **Sistema multi-tema sobre tokens semânticos (`--tomo-*`)** (ADR-03, §5.17, AC-26). Componentes usam apenas primitivas headless e variáveis CSS `--tomo-*` — nunca hexadecimais hardcoded nem dependência de Fluent UI React v9 ou estilos exclusivos de um SO. O estilo padrão é `tomo`, e os estilos `auto`, `fluent`, `gtk` e `qt` devem permanecer funcionais com claro/escuro e guarda de contraste WCAG AA (≥ 4,5:1).
+13. **Comprovações visuais em relatórios de desenvolvimento.** Sempre inclua comprovações visuais reais (screenshots, comparações de temas/estados ou gravações quando útil) em relatórios de desenvolvimento, walkthroughs e PRs sempre que houver criação ou alteração de UI, layout, temas (`tomo`/`fluent`/`gtk`/`qt`, claro/escuro), editor, renderização Markdown, overlays ou estados visuais — capturadas contra o app real (`tomo-server` no navegador na Etapa 1; executável Wails na Etapa 2), nunca apenas relatos em texto. **Especificamente para o Antigravity:** embuta as comprovações visuais diretamente em Markdown (`![descrição](/caminho/absoluto/para/imagem.png)`) nos artefatos/relatórios de desenvolvimento (copiando ou salvando as imagens no diretório de artefatos da conversa antes de embutir, e usando carrossel `carousel` ao comparar múltiplos temas ou estados).
 
 ## Fluxo de trabalho: branch + PR
 
@@ -71,6 +72,7 @@ Uma tarefa ou história só está pronta quando:
 - Mudanças da **Etapa 1** passaram por smoke test no `tomo-server` real no navegador; mudanças da **Etapa 2** que tocam Wails, janela, CLI, single-instance, titlebar/Mica, integração GTK/Qt, diálogos nativos ou watcher desktop passaram por **smoke test no executável Wails real** — `vite dev` não basta (R1–R3).
 - Nada de rede externa (servidor local restrito a `127.0.0.1` autenticado), nada gravado na pasta do usuário e nenhum `dangerouslySetInnerHTML` foram introduzidos (AC-05, AC-24, AC-25, §6.9, §9.14).
 - Acessibilidade e tokens semânticos de tema (`tomo`/`fluent`/`gtk`/`qt`) preservados: foco visível, navegação por teclado, rótulos e contraste WCAG AA (AC-26).
+- Comprovações visuais reais incluídas no relatório de desenvolvimento/PR quando houver mudança visual ou de UI (no Antigravity, embutidas em Markdown a partir do diretório de artefatos da conversa).
 - Documentação atualizada: `README.md`, `AGENTS.md`, `SPEC.md` ou textos de UI quando o comportamento mudar; checklist do Apêndice B (itens ★) conferido quando o PR fizer parte de um marco de release.
 
 ## Mapa rápido da SPEC
