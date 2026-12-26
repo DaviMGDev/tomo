@@ -111,6 +111,34 @@ func TestResolveExistingAndSymlinkEscape(t *testing.T) {
 	if _, _, err := ResolveExisting(root, "missing.png", false); err != ErrNotFound {
 		t.Fatalf("expected ErrNotFound, got %v", err)
 	}
+
+	// Internal symlink pointing inside root must also be rejected.
+	if err := os.Symlink(filepath.Join(root, "ok.png"), filepath.Join(root, "internal-link.png")); err == nil {
+		if _, _, err := ResolveExisting(root, "internal-link.png", false); err != ErrOutsideRoot {
+			t.Fatalf("expected ErrOutsideRoot for internal symlink, got %v", err)
+		}
+	}
+
+	// ResolveDirExisting allows "" -> real root.
+	rootAbs, canon, err := ResolveDirExisting(root, "", false)
+	if err != nil || canon != "" || rootAbs == "" {
+		t.Fatalf("ResolveDirExisting root failed: %q %q %v", rootAbs, canon, err)
+	}
+
+	// ResolveNew validates parent dir and rejects ignored/traversal.
+	newAbs, newRel, err := ResolveNew(root, "nova.md", false)
+	if err != nil || newRel != "nova.md" || filepath.Base(newAbs) != "nova.md" {
+		t.Fatalf("ResolveNew failed: %q %q %v", newAbs, newRel, err)
+	}
+	if _, _, err := ResolveNew(root, ".git/evil.md", false); err != ErrIgnoredPath {
+		t.Fatalf("expected ErrIgnoredPath for .git/evil.md, got %v", err)
+	}
+	if _, _, err := ResolveNew(root, "../evil.md", false); err != ErrOutsideRoot {
+		t.Fatalf("expected ErrOutsideRoot for ../evil.md, got %v", err)
+	}
+	if _, _, err := ResolveNew(root, "missing-dir/a.md", false); err != ErrNotFound {
+		t.Fatalf("expected ErrNotFound for missing parent dir, got %v", err)
+	}
 }
 
 func TestAssetHandler(t *testing.T) {

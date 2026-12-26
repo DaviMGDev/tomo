@@ -19,6 +19,7 @@ import (
 	"github.com/DaviMGDev/tomo/internal/platform"
 	"github.com/DaviMGDev/tomo/internal/sessions"
 	httptransport "github.com/DaviMGDev/tomo/internal/transport/http"
+	"github.com/DaviMGDev/tomo/internal/workspace"
 	"github.com/DaviMGDev/tomo/services"
 )
 
@@ -47,12 +48,17 @@ func run(args []string) int {
 		return 0
 	}
 
-	logger := newLogger()
 	dirs, err := platform.ResolveAppDirs()
 	if err != nil {
-		logger.Error("failed to resolve app directories", "component", "boot", "err", err)
 		fmt.Fprintf(os.Stderr, "Não foi possível resolver os diretórios de dados do %s: %v\n", brand.Name, err)
 		return 1
+	}
+
+	debug := strings.EqualFold(strings.TrimSpace(os.Getenv("TOMO_LOG_LEVEL")), "debug")
+	logger, logCloser, logErr := platform.NewAppLogger(dirs.LogsDir, debug)
+	defer func() { _ = logCloser.Close() }()
+	if logErr != nil {
+		logger.Warn("file logging disabled; falling back to stderr", "component", "boot", "err", logErr)
 	}
 
 	cfgStore := config.NewStore(dirs.DataDir, logger)
@@ -63,6 +69,17 @@ func run(args []string) int {
 	bus := services.NewEventBus()
 	cfgSvc := services.NewConfigService(cfgStore, logger)
 	sessSvc := services.NewSessionService(sessStore, logger)
+	workspaceSvc := services.NewWorkspaceService(cfgStore, bus, logger)
+	defer workspaceSvc.Close()
+
+	var pendingOpens []workspace.OpenPlan
+	if len(cfg.Paths) > 0 {
+		cwd, _ := os.Getwd()
+		if plan := workspaceSvc.PlanOpen(cfg.Paths, cwd); plan.OK {
+			pendingOpens = append(pendingOpens, plan.Value)
+		}
+	}
+
 	appSvc := services.NewAppService(services.AppOptions{
 		Version:        version,
 		Commit:         commit,
@@ -70,7 +87,7 @@ func run(args []string) int {
 		RuntimeMode:    services.RuntimeWeb,
 		Capabilities:   services.Capabilities{},
 		Dirs:           dirs,
-		PendingOpens:   cfg.Paths,
+		PendingOpens:   pendingOpens,
 		Logger:         logger,
 		ConfigService:  cfgSvc,
 		SessionService: sessSvc,
@@ -82,14 +99,15 @@ func run(args []string) int {
 	}
 	staticFS := resolveStaticFS(frontend.DistFS(), os.Getenv("TOMO_STATIC_DIR"), execDefaultDir, logger)
 	srv, err := httptransport.NewServer(httptransport.Options{
-		Host:           "127.0.0.1",
-		Port:           cfg.Port,
-		AppService:     appSvc,
-		ConfigService:  cfgSvc,
-		SessionService: sessSvc,
-		EventBus:       bus,
-		StaticFS:       staticFS,
-		Logger:         logger,
+		Host:             "127.0.0.1",
+		Port:             cfg.Port,
+		AppService:       appSvc,
+		ConfigService:    cfgSvc,
+		SessionService:   sessSvc,
+		WorkspaceService: workspaceSvc,
+		EventBus:         bus,
+		StaticFS:         staticFS,
+		Logger:           logger,
 	})
 	if err != nil {
 		logger.Error("failed to initialize local server", "component", "boot", "err", err)
@@ -124,14 +142,6 @@ func run(args []string) int {
 		return 1
 	}
 	return 0
-}
-
-func newLogger() *slog.Logger {
-	level := slog.LevelInfo
-	if strings.EqualFold(strings.TrimSpace(os.Getenv("TOMO_LOG_LEVEL")), "debug") {
-		level = slog.LevelDebug
-	}
-	return slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
 }
 
 func resolveStaticFS(embedded fs.FS, envDir, defaultDir string, logger *slog.Logger) fs.FS {

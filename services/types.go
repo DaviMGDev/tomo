@@ -7,6 +7,7 @@ import (
 	"github.com/DaviMGDev/tomo/internal/platform"
 	"github.com/DaviMGDev/tomo/internal/sessions"
 	"github.com/DaviMGDev/tomo/internal/theme"
+	"github.com/DaviMGDev/tomo/internal/workspace"
 )
 
 // ErrorCode enumerates structured error codes defined in SPEC §9.4.
@@ -54,12 +55,17 @@ func ErrResult[T any](code ErrorCode, message string, path ...string) Result[T] 
 	if len(path) > 0 {
 		p = path[0]
 	}
+	return ErrResultWithPath[T](code, message, p)
+}
+
+// ErrResultWithPath builds a failed Result envelope with an explicit path field.
+func ErrResultWithPath[T any](code ErrorCode, message, path string) Result[T] {
 	return Result[T]{
 		OK: false,
 		Error: &ServiceError{
 			Code:    code,
 			Message: message,
-			Path:    p,
+			Path:    path,
 		},
 	}
 }
@@ -95,13 +101,13 @@ type BuildInfo struct {
 
 // BootstrapPayload is returned once by AppService.Bootstrap (SPEC §9.4).
 type BootstrapPayload struct {
-	Version      string            `json:"version"`
-	Runtime      RuntimeMode       `json:"runtime"`
-	Capabilities Capabilities      `json:"capabilities"`
-	Config       config.Config     `json:"config"`
-	Sessions     sessions.Sessions `json:"sessions"`
-	SystemTheme  theme.SystemTheme `json:"systemTheme"`
-	Paths        platform.AppDirs  `json:"paths"`
-	PendingOpens []string          `json:"pendingOpens"`
-	Build        BuildInfo         `json:"build"`
+	Version      string               `json:"version"`
+	Runtime      RuntimeMode          `json:"runtime"`
+	Capabilities Capabilities         `json:"capabilities"`
+	Config       config.Config        `json:"config"`
+	Sessions     sessions.Sessions    `json:"sessions"`
+	SystemTheme  theme.SystemTheme    `json:"systemTheme"`
+	Paths        platform.AppDirs     `json:"paths"`
+	PendingOpens []workspace.OpenPlan `json:"pendingOpens"`
+	Build        BuildInfo            `json:"build"`
 }

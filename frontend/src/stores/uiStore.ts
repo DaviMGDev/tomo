@@ -41,6 +41,9 @@ export interface UIState {
   settingsOpen: boolean;
   settingsSection: SettingsSection;
   viewMode: ViewMode;
+  folderPickerMode: 'folder' | 'file' | null;
+  moveFileRel: string | null;
+  trashTargetRels: string[] | null;
   toggleSidebar: () => void;
   setSidebarVisible: (visible: boolean) => void;
   setSidebarWidth: (width: number) => void;
@@ -53,6 +56,12 @@ export interface UIState {
   closeSettings: () => void;
   setSettingsSection: (section: SettingsSection) => void;
   setViewMode: (mode: ViewMode) => void;
+  openFolderPicker: (mode: 'folder' | 'file') => void;
+  closeFolderPicker: () => void;
+  openMoveDialog: (relPath: string) => void;
+  closeMoveDialog: () => void;
+  openTrashConfirm: (relPaths: string[]) => void;
+  closeTrashConfirm: () => void;
   hydrateFromFolderSession: (session: FolderSession | null) => void;
   reset: () => void;
 }
@@ -67,6 +76,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   settingsOpen: false,
   settingsSection: 'appearance',
   viewMode: 'edit',
+  folderPickerMode: null,
+  moveFileRel: null,
+  trashTargetRels: null,
 
   toggleSidebar: () => {
     set((s) => ({ sidebarVisible: !s.sidebarVisible }));
@@ -121,6 +133,13 @@ export const useUIStore = create<UIState>((set, get) => ({
 
   setViewMode: (viewMode) => set({ viewMode }),
 
+  openFolderPicker: (folderPickerMode) => set({ folderPickerMode }),
+  closeFolderPicker: () => set({ folderPickerMode: null }),
+  openMoveDialog: (moveFileRel) => set({ moveFileRel }),
+  closeMoveDialog: () => set({ moveFileRel: null }),
+  openTrashConfirm: (trashTargetRels) => set({ trashTargetRels }),
+  closeTrashConfirm: () => set({ trashTargetRels: null }),
+
   hydrateFromFolderSession: (session) => {
     if (!session) {
       set({
@@ -163,5 +182,8 @@ export const useUIStore = create<UIState>((set, get) => ({
       settingsOpen: false,
       settingsSection: 'appearance',
       viewMode: 'edit',
+      folderPickerMode: null,
+      moveFileRel: null,
+      trashTargetRels: null,
     }),
 }));

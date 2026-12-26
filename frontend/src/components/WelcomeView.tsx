@@ -1,4 +1,5 @@
 import {
+  AlertCircle,
   BookOpen,
   FileText,
   FolderOpen,
@@ -11,7 +12,6 @@ import {
 import { ptBR } from '../i18n/pt-BR';
 import type { ThemeMode, VisualStyle } from '../services/transport';
 import { useSettingsStore } from '../stores/settingsStore';
-import { useToastsStore } from '../stores/toastsStore';
 import { useUIStore } from '../stores/uiStore';
 import { useWorkspaceStore } from '../stores/workspaceStore';
 
@@ -36,9 +36,13 @@ export function WelcomeView() {
   const config = useSettingsStore((s) => s.config);
   const updateConfig = useSettingsStore((s) => s.updateConfig);
   const openSettings = useUIStore((s) => s.openSettings);
+  const openFolderPicker = useUIStore((s) => s.openFolderPicker);
   const enterWorkspaceView = useWorkspaceStore((s) => s.enterWorkspaceView);
+  const openFolderPath = useWorkspaceStore((s) => s.openFolderPath);
+  const openSingleFile = useWorkspaceStore((s) => s.openSingleFile);
   const removeRecentItem = useWorkspaceStore((s) => s.removeRecentItem);
-  const addToast = useToastsStore((s) => s.addToast);
+  const welcomeError = useWorkspaceStore((s) => s.welcomeError);
+  const dismissWelcomeError = useWorkspaceStore((s) => s.dismissWelcomeError);
 
   const hasRecents = config.recent.folders.length > 0 || config.recent.files.length > 0;
 
@@ -59,12 +63,48 @@ export function WelcomeView() {
         <span className="tomo-badge">{ptBR.app.stageBadge}</span>
       </div>
 
+      {welcomeError ? (
+        <div
+          className="tomo-banner tomo-banner--danger"
+          role="alert"
+          data-testid="welcome-error-banner"
+        >
+          <div className="tomo-banner-body">
+            <AlertCircle size={16} aria-hidden="true" />
+            <div className="tomo-banner-text">
+              <strong>{ptBR.welcome.missingRecentTitle}</strong>
+              <span>{welcomeError.message}</span>
+            </div>
+          </div>
+          <div className="tomo-banner-actions">
+            {welcomeError.path ? (
+              <button
+                type="button"
+                className="tomo-button"
+                data-testid="welcome-error-forget-btn"
+                onClick={() => void removeRecentItem(welcomeError.isFolder, welcomeError.path)}
+              >
+                {ptBR.welcome.forgetMissing}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="tomo-icon-btn"
+              aria-label={ptBR.welcome.dismissError}
+              onClick={dismissWelcomeError}
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       <div className="tomo-welcome-actions">
         <button
           type="button"
           className="tomo-button tomo-button--primary"
           data-testid="welcome-open-folder"
-          onClick={() => addToast({ variant: 'info', message: ptBR.welcome.folderActionNotice })}
+          onClick={() => openFolderPicker('folder')}
         >
           <FolderOpen size={16} aria-hidden="true" />
           <span>{ptBR.welcome.openFolder}</span>
@@ -73,7 +113,7 @@ export function WelcomeView() {
           type="button"
           className="tomo-button"
           data-testid="welcome-open-file"
-          onClick={() => addToast({ variant: 'info', message: ptBR.welcome.fileActionNotice })}
+          onClick={() => openFolderPicker('file')}
         >
           <FileText size={16} aria-hidden="true" />
           <span>{ptBR.welcome.openFile}</span>
@@ -124,10 +164,14 @@ export function WelcomeView() {
                   <ul className="tomo-recent-list">
                     {config.recent.folders.map((item) => (
                       <li key={item.path} className="tomo-recent-item">
-                        <div className="tomo-recent-meta">
+                        <button
+                          type="button"
+                          className="tomo-recent-open-btn"
+                          onClick={() => void openFolderPath(item.path, true)}
+                        >
                           <span className="tomo-recent-name">{extractBaseName(item.path)}</span>
                           <span className="tomo-recent-path">{item.path}</span>
-                        </div>
+                        </button>
                         <button
                           type="button"
                           className="tomo-icon-btn"
@@ -153,10 +197,14 @@ export function WelcomeView() {
                   <ul className="tomo-recent-list">
                     {config.recent.files.map((item) => (
                       <li key={item.path} className="tomo-recent-item">
-                        <div className="tomo-recent-meta">
+                        <button
+                          type="button"
+                          className="tomo-recent-open-btn"
+                          onClick={() => void openSingleFile(item.path, true)}
+                        >
                           <span className="tomo-recent-name">{extractBaseName(item.path)}</span>
                           <span className="tomo-recent-path">{item.path}</span>
-                        </div>
+                        </button>
                         <button
                           type="button"
                           className="tomo-icon-btn"

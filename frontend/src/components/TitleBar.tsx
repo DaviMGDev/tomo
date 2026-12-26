@@ -25,6 +25,7 @@ import { ptBR } from '../i18n/pt-BR';
 import { api } from '../services/api';
 import { formatServiceError } from '../services/errors';
 import { useToastsStore } from '../stores/toastsStore';
+import { useTreeStore } from '../stores/treeStore';
 import { useUIStore } from '../stores/uiStore';
 import { useWorkspaceStore } from '../stores/workspaceStore';
 
@@ -69,18 +70,26 @@ function IconTooltipButton({
 
 export function TitleBar() {
   const phase = useWorkspaceStore((s) => s.phase);
+  const mode = useWorkspaceStore((s) => s.mode);
+  const activeRootKey = useWorkspaceStore((s) => s.activeRootKey);
+  const workspaceName = useWorkspaceStore((s) => s.workspaceName);
   const connectionState = useWorkspaceStore((s) => s.connectionState);
   const bootstrap = useWorkspaceStore((s) => s.bootstrap);
   const isRefreshingTheme = useWorkspaceStore((s) => s.isRefreshingTheme);
   const refreshSystemTheme = useWorkspaceStore((s) => s.refreshSystemTheme);
   const enterWorkspaceView = useWorkspaceStore((s) => s.enterWorkspaceView);
   const returnToWelcome = useWorkspaceStore((s) => s.returnToWelcome);
+  const closeWorkspace = useWorkspaceStore((s) => s.closeWorkspace);
+
+  const activeFileRel = useTreeStore((s) => s.activeFileRel);
+  const createNote = useTreeStore((s) => s.createNote);
 
   const sidebarVisible = useUIStore((s) => s.sidebarVisible);
   const rightPanelVisible = useUIStore((s) => s.rightPanelVisible);
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const toggleRightPanel = useUIStore((s) => s.toggleRightPanel);
   const openSettings = useUIStore((s) => s.openSettings);
+  const openFolderPicker = useUIStore((s) => s.openFolderPicker);
 
   const addToast = useToastsStore((s) => s.addToast);
 
@@ -103,6 +112,23 @@ export function TitleBar() {
     }
     addToast({ variant: 'info', message: ptBR.toasts.folderOpened });
   };
+
+  const handleNewNote = () => {
+    if (!activeRootKey) {
+      addToast({ variant: 'info', message: ptBR.titlebar.newNoteUnavailable });
+      return;
+    }
+    void createNote('');
+  };
+
+  const tabHint =
+    activeRootKey && activeFileRel
+      ? activeFileRel
+      : activeRootKey && workspaceName
+        ? workspaceName
+        : mode === 'single'
+          ? ptBR.singleFile.badge
+          : ptBR.titlebar.emptyTabsHint;
 
   return (
     <header className="tomo-titlebar" data-testid="titlebar">
@@ -131,28 +157,36 @@ export function TitleBar() {
             >
               <DropdownMenu.Item
                 className="tomo-menu-item"
-                onSelect={() =>
-                  addToast({ variant: 'info', message: ptBR.welcome.folderActionNotice })
-                }
+                data-testid="menu-open-folder"
+                onSelect={() => openFolderPicker('folder')}
               >
                 <span className="tomo-menu-item-label">
                   <FolderOpen size={15} aria-hidden="true" />
                   <span>{ptBR.menu.openFolder}</span>
                 </span>
-                <span className="tomo-kbd">{ptBR.menu.comingNextWave}</span>
               </DropdownMenu.Item>
               <DropdownMenu.Item
                 className="tomo-menu-item"
-                onSelect={() =>
-                  addToast({ variant: 'info', message: ptBR.welcome.fileActionNotice })
-                }
+                data-testid="menu-open-file"
+                onSelect={() => openFolderPicker('file')}
               >
                 <span className="tomo-menu-item-label">
                   <FileText size={15} aria-hidden="true" />
                   <span>{ptBR.menu.openFile}</span>
                 </span>
-                <span className="tomo-kbd">{ptBR.menu.comingNextWave}</span>
               </DropdownMenu.Item>
+              {activeRootKey ? (
+                <DropdownMenu.Item
+                  className="tomo-menu-item"
+                  data-testid="menu-close-folder"
+                  onSelect={() => void closeWorkspace()}
+                >
+                  <span className="tomo-menu-item-label">
+                    <X size={15} aria-hidden="true" />
+                    <span>{ptBR.menu.closeFolder}</span>
+                  </span>
+                </DropdownMenu.Item>
+              ) : null}
               <DropdownMenu.Separator className="tomo-menu-sep" />
               {phase === 'workspace' ? (
                 <DropdownMenu.Item className="tomo-menu-item" onSelect={returnToWelcome}>
@@ -247,11 +281,11 @@ export function TitleBar() {
         aria-label={ptBR.titlebar.tabsAriaLabel}
         data-testid="tabstrip-slot"
       >
-        <span className="tomo-tabstrip-hint">{ptBR.titlebar.emptyTabsHint}</span>
+        <span className="tomo-tabstrip-hint">{tabHint}</span>
         <IconTooltipButton
           label={ptBR.titlebar.newNote}
           testId="new-note-btn"
-          onClick={() => addToast({ variant: 'info', message: ptBR.titlebar.newNoteUnavailable })}
+          onClick={handleNewNote}
         >
           <FilePlus size={15} aria-hidden="true" />
         </IconTooltipButton>

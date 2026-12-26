@@ -23,13 +23,14 @@ import (
 type Options struct {
 	Host           string // must be empty or "127.0.0.1"
 	Port           int    // 0 picks an ephemeral free port
-	AppService     *services.AppService
-	ConfigService  *services.ConfigService
-	SessionService *services.SessionService
-	EventBus       *services.EventBus
-	RootProvider   security.ActiveRootProvider
-	StaticFS       fs.FS
-	Logger         *slog.Logger
+	AppService       *services.AppService
+	ConfigService    *services.ConfigService
+	SessionService   *services.SessionService
+	WorkspaceService *services.WorkspaceService
+	EventBus         *services.EventBus
+	RootProvider     security.ActiveRootProvider
+	StaticFS         fs.FS
+	Logger           *slog.Logger
 }
 
 // Server serves Tomo's RPC, SSE, asset handler, and optional embedded frontend strictly on 127.0.0.1.
@@ -38,6 +39,7 @@ type Server struct {
 	app          *services.AppService
 	config       *services.ConfigService
 	sessions     *services.SessionService
+	workspace    *services.WorkspaceService
 	bus          *services.EventBus
 	assetHandler http.Handler
 	logger       *slog.Logger
@@ -65,6 +67,9 @@ func NewServer(opts Options) (*Server, error) {
 	if opts.EventBus == nil {
 		opts.EventBus = services.NewEventBus()
 	}
+	if opts.RootProvider == nil && opts.WorkspaceService != nil {
+		opts.RootProvider = opts.WorkspaceService
+	}
 	if opts.Logger == nil {
 		opts.Logger = slog.Default()
 	}
@@ -83,6 +88,7 @@ func NewServer(opts Options) (*Server, error) {
 		app:          opts.AppService,
 		config:       opts.ConfigService,
 		sessions:     opts.SessionService,
+		workspace:    opts.WorkspaceService,
 		bus:          opts.EventBus,
 		assetHandler: security.NewAssetHandler(opts.RootProvider),
 		logger:       opts.Logger,

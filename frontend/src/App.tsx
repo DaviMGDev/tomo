@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { AlertCircle, RefreshCw, WifiOff } from 'lucide-react';
-import { EmptyWorkspaceView } from './components/EmptyWorkspaceView';
+import { ConfirmTrashDialog } from './components/ConfirmTrashDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { FolderPickerDialog } from './components/FolderPickerDialog';
+import { MoveFileDialog } from './components/MoveFileDialog';
 import { ResizeHandle } from './components/ResizeHandle';
 import { RightPanel } from './components/RightPanel';
 import { SettingsDialog } from './components/SettingsDialog';
@@ -11,8 +13,10 @@ import { StatusBar } from './components/StatusBar';
 import { TitleBar } from './components/TitleBar';
 import { Toasts } from './components/Toasts';
 import { WelcomeView } from './components/WelcomeView';
+import { WorkspaceCenterView } from './components/WorkspaceCenterView';
 import { ptBR } from './i18n/pt-BR';
 import { useSettingsStore } from './stores/settingsStore';
+import { useTreeStore } from './stores/treeStore';
 import {
   RIGHT_PANEL_DEFAULT,
   RIGHT_PANEL_MAX,
@@ -33,6 +37,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 export function App() {
   const phase = useWorkspaceStore((s) => s.phase);
+  const mode = useWorkspaceStore((s) => s.mode);
   const connectionState = useWorkspaceStore((s) => s.connectionState);
   const errorMessage = useWorkspaceStore((s) => s.errorMessage);
   const startBootstrap = useWorkspaceStore((s) => s.startBootstrap);
@@ -73,6 +78,15 @@ export function App() {
         return;
       }
 
+      if ((key === 'n' || key === 'N') && !ev.shiftKey) {
+        const rootKey = useWorkspaceStore.getState().activeRootKey;
+        if (rootKey) {
+          ev.preventDefault();
+          void useTreeStore.getState().createNote('');
+          return;
+        }
+      }
+
       if (key === '\\' || key === '|') {
         if (isEditableTarget(ev.target)) return;
         ev.preventDefault();
@@ -100,7 +114,7 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const showPanels = phase === 'workspace';
+  const showPanels = phase === 'workspace' && mode !== 'single';
   const showOfflineBanner =
     (phase === 'welcome' || phase === 'workspace') && connectionState === 'reconnecting';
 
@@ -192,7 +206,7 @@ export function App() {
               ) : null}
 
               {phase === 'welcome' ? <WelcomeView /> : null}
-              {phase === 'workspace' ? <EmptyWorkspaceView /> : null}
+              {phase === 'workspace' ? <WorkspaceCenterView /> : null}
             </ErrorBoundary>
           </main>
 
@@ -216,6 +230,9 @@ export function App() {
       </div>
 
       <SettingsDialog />
+      <FolderPickerDialog />
+      <MoveFileDialog />
+      <ConfirmTrashDialog />
       <Toasts />
     </Tooltip.Provider>
   );

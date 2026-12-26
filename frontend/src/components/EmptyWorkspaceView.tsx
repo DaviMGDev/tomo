@@ -1,10 +1,15 @@
 import { FilePlus, FileText, FolderOpen, Home } from 'lucide-react';
 import { ptBR } from '../i18n/pt-BR';
 import { useToastsStore } from '../stores/toastsStore';
+import { useTreeStore } from '../stores/treeStore';
+import { useUIStore } from '../stores/uiStore';
 import { useWorkspaceStore } from '../stores/workspaceStore';
 
 export function EmptyWorkspaceView() {
+  const activeRootKey = useWorkspaceStore((s) => s.activeRootKey);
   const returnToWelcome = useWorkspaceStore((s) => s.returnToWelcome);
+  const openFolderPicker = useUIStore((s) => s.openFolderPicker);
+  const createNote = useTreeStore((s) => s.createNote);
   const addToast = useToastsStore((s) => s.addToast);
 
   return (
@@ -20,13 +25,20 @@ export function EmptyWorkspaceView() {
         {ptBR.emptyWorkspace.title}
       </h1>
       <p className="tomo-panel-empty-desc" style={{ maxWidth: '42ch' }}>
-        {ptBR.emptyWorkspace.description}
+        {activeRootKey ? ptBR.emptyWorkspace.description : ptBR.emptyWorkspace.noFolderDesc}
       </p>
       <div className="tomo-welcome-actions" style={{ justifyContent: 'center' }}>
         <button
           type="button"
           className="tomo-button tomo-button--primary"
-          onClick={() => addToast({ variant: 'info', message: ptBR.titlebar.newNoteUnavailable })}
+          data-testid="empty-new-note-btn"
+          onClick={() => {
+            if (!activeRootKey) {
+              addToast({ variant: 'info', message: ptBR.titlebar.newNoteUnavailable });
+              return;
+            }
+            void createNote('');
+          }}
         >
           <FilePlus size={15} aria-hidden="true" />
           <span>{ptBR.emptyWorkspace.newNote}</span>
@@ -34,7 +46,8 @@ export function EmptyWorkspaceView() {
         <button
           type="button"
           className="tomo-button"
-          onClick={() => addToast({ variant: 'info', message: ptBR.welcome.folderActionNotice })}
+          data-testid="empty-open-folder-btn"
+          onClick={() => openFolderPicker('folder')}
         >
           <FolderOpen size={15} aria-hidden="true" />
           <span>{ptBR.emptyWorkspace.openFolder}</span>

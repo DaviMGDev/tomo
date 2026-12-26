@@ -55,13 +55,9 @@ func OpenBrowser(rawURL string) error {
 
 // OpenFolderInFileManager opens an existing absolute local directory in the OS file manager without a shell.
 func OpenFolderInFileManager(absDir string) error {
-	trimmed := strings.TrimSpace(absDir)
-	if trimmed == "" || strings.ContainsAny(trimmed, "\x00\r\n") {
-		return errors.New("invalid directory path")
-	}
-	cleaned := filepath.Clean(trimmed)
-	if !filepath.IsAbs(cleaned) {
-		return errors.New("directory path must be absolute")
+	cleaned, err := validateAbsPath(absDir)
+	if err != nil {
+		return err
 	}
 	info, err := os.Stat(cleaned)
 	if err != nil {
@@ -71,4 +67,45 @@ func OpenFolderInFileManager(absDir string) error {
 		return errors.New("path is not a directory")
 	}
 	return openDir(cleaned)
+}
+
+// RevealInFileManager opens the OS file manager selecting absPath (or opening the directory if it is a dir).
+func RevealInFileManager(absPath string) error {
+	cleaned, err := validateAbsPath(absPath)
+	if err != nil {
+		return err
+	}
+	info, err := os.Lstat(cleaned)
+	if err != nil {
+		return err
+	}
+	return revealPath(cleaned, info.IsDir())
+}
+
+// OpenWithDefaultApp opens an existing regular local file in the OS default application without a shell.
+func OpenWithDefaultApp(absPath string) error {
+	cleaned, err := validateAbsPath(absPath)
+	if err != nil {
+		return err
+	}
+	info, err := os.Stat(cleaned)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return errors.New("path is not a regular file")
+	}
+	return openFileDefault(cleaned)
+}
+
+func validateAbsPath(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || strings.ContainsAny(trimmed, "\x00\r\n") {
+		return "", errors.New("invalid path")
+	}
+	cleaned := filepath.Clean(trimmed)
+	if !filepath.IsAbs(cleaned) {
+		return "", errors.New("path must be absolute")
+	}
+	return cleaned, nil
 }

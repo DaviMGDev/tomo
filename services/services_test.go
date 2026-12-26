@@ -7,6 +7,7 @@ import (
 
 	"github.com/DaviMGDev/tomo/internal/platform"
 	"github.com/DaviMGDev/tomo/internal/theme"
+	"github.com/DaviMGDev/tomo/internal/workspace"
 )
 
 func TestAppService(t *testing.T) {
@@ -23,7 +24,16 @@ func TestAppService(t *testing.T) {
 			DataDir:  "/tmp/data",
 			CacheDir: "/tmp/cache",
 		},
-		PendingOpens: []string{"/tmp/notes"},
+		PendingOpens: []workspace.OpenPlan{
+			{
+				Groups: []workspace.OpenGroup{
+					{Mode: workspace.ModeFolder, RootAbs: "/tmp/notes", RootKey: "/tmp/notes", Files: []string{}, FromDir: true},
+				},
+				Winner:   0,
+				Ignored:  []workspace.IgnoredEntry{},
+				Warnings: []string{},
+			},
+		},
 		ThemeDetect: func() theme.SystemTheme {
 			return theme.SystemTheme{
 				ColorScheme:    theme.ColorSchemeDark,
@@ -39,13 +49,13 @@ func TestAppService(t *testing.T) {
 	if boot.Value.Version != "0.1.0" || boot.Value.Runtime != RuntimeWeb || boot.Value.SystemTheme.SuggestedStyle != theme.StyleGTK {
 		t.Fatalf("unexpected bootstrap value: %+v", boot.Value)
 	}
-	if len(boot.Value.PendingOpens) != 1 || boot.Value.PendingOpens[0] != "/tmp/notes" {
+	if len(boot.Value.PendingOpens) != 1 || len(boot.Value.PendingOpens[0].Groups) != 1 || boot.Value.PendingOpens[0].Groups[0].RootAbs != "/tmp/notes" {
 		t.Fatalf("unexpected pendingOpens: %+v", boot.Value.PendingOpens)
 	}
 	// Mutating returned slice must not mutate service state.
-	boot.Value.PendingOpens[0] = "mutated"
+	boot.Value.PendingOpens[0].Groups[0].RootAbs = "mutated"
 	boot2 := svc.Bootstrap()
-	if boot2.Value.PendingOpens[0] != "/tmp/notes" {
+	if boot2.Value.PendingOpens[0].Groups[0].RootAbs != "/tmp/notes" {
 		t.Fatal("Bootstrap leaked mutable pendingOpens slice")
 	}
 

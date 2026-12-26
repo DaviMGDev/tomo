@@ -423,3 +423,138 @@ func TestConfigAndSessionRPC(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkspaceRPCAssetsAndSSE(t *testing.T) {
+	bus := services.NewEventBus()
+	dataDir := t.TempDir()
+	cfgSvc := services.NewConfigService(config.NewStore(dataDir, nil), nil)
+	wsSvc := services.NewWorkspaceService(config.NewStore(dataDir, nil), bus, nil)
+	t.Cleanup(wsSvc.Close)
+
+	app := services.NewAppService(services.AppOptions{
+		RuntimeMode:   services.RuntimeWeb,
+		Dirs:          platform.AppDirs{DataDir: dataDir, CacheDir: t.TempDir()},
+		ConfigService: cfgSvc,
+	})
+	srv, err := NewServer(Options{
+		Host:             "127.0.0.1",
+		Port:             0,
+		AppService:       app,
+		ConfigService:    cfgSvc,
+		WorkspaceService: wsSvc,
+		EventBus:         bus,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := srv.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(ctx)
+	})
+
+	post := func(path, body string) (int, []byte) {
+		t.Helper()
+		req, _ := http.NewRequest(http.MethodPost, srv.BaseURL()+path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Tomo-Token", srv.SessionToken())
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, b
+	}
+
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "img.png"), []byte("PNGWS"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	openBody, _ := json.Marshal(map[string]string{"rootAbs": root, "mode": "folder"})
+	st, raw := post("/api/WorkspaceService/OpenWorkspace", string(openBody))
+	if st != http.StatusOK {
+		t.Fatalf("OpenWorkspace status=%d body=%s", st, raw)
+	}
+	var openRes struct {
+		OK    bool `json:"ok"`
+		Value struct {
+			RootKey string `json:"rootKey"`
+		} `json:"value"`
+	}
+	if err := json.Unmarshal(raw, &openRes); err != nil || !openRes.OK || openRes.Value.RootKey == "" {
+		t.Fatalf("unexpected OpenWorkspace response: %s", raw)
+	}
+
+	// Open SSE stream before creating an external file.
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	sseReq, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.BaseURL()+"/api/events", nil)
+	sseReq.Header.Set("X-Tomo-Token", srv.SessionToken())
+	sseResp, err := http.DefaultClient.Do(sseReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sseResp.Body.Close()
+	reader := bufio.NewReader(sseResp.Body)
+	for i := 0; i < 3; i++ {
+		_, _ = reader.ReadString('\n')
+	}
+
+	// Create note via RPC and verify ListDirectory + live assets + traversal 404.
+	createBody, _ := json.Marshal(map[string]string{"rootKey": openRes.Value.RootKey, "dirRel": "", "name": "Guia"})
+	st, raw = post("/api/WorkspaceService/CreateNote", string(createBody))
+	if st != http.StatusOK || !strings.Contains(string(raw), `"Guia.md"`) {
+		t.Fatalf("CreateNote status=%d body=%s", st, raw)
+	}
+
+	listBody, _ := json.Marshal(map[string]string{"rootKey": openRes.Value.RootKey, "relDir": ""})
+	st, raw = post("/api/WorkspaceService/ListDirectory", string(listBody))
+	if st != http.StatusOK || !strings.Contains(string(raw), `"Guia.md"`) {
+		t.Fatalf("ListDirectory status=%d body=%s", st, raw)
+	}
+
+	assetReq, _ := http.NewRequest(http.MethodGet, srv.BaseURL()+"/assets/"+openRes.Value.RootKey+"/img.png", nil)
+	assetReq.Header.Set("X-Tomo-Token", srv.SessionToken())
+	assetResp, err := http.DefaultClient.Do(assetReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assetBytes, _ := io.ReadAll(assetResp.Body)
+	_ = assetResp.Body.Close()
+	if assetResp.StatusCode != http.StatusOK || string(assetBytes) != "PNGWS" {
+		t.Fatalf("asset status=%d body=%q", assetResp.StatusCode, string(assetBytes))
+	}
+
+	travReq, _ := http.NewRequest(http.MethodGet, srv.BaseURL()+"/assets/"+openRes.Value.RootKey+"/%2e%2e/secret.png", nil)
+	travReq.Header.Set("X-Tomo-Token", srv.SessionToken())
+	travResp, err := http.DefaultClient.Do(travReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = travResp.Body.Close()
+	if travResp.StatusCode != http.StatusNotFound {
+		t.Fatalf("traversal status=%d, want 404", travResp.StatusCode)
+	}
+
+	// External file creation must trigger SSE fs:changed.
+	if err := os.WriteFile(filepath.Join(root, "externa.md"), []byte("# externa"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for !found {
+		line, readErr := reader.ReadString('\n')
+		if readErr != nil {
+			t.Fatalf("timed out waiting for SSE fs:changed: %v", readErr)
+		}
+		if strings.TrimSpace(line) == "event: fs:changed" {
+			data, _ := reader.ReadString('\n')
+			if strings.Contains(data, "externa.md") {
+				found = true
+			}
+		}
+	}
+}
