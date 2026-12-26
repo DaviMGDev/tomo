@@ -15,6 +15,7 @@ export interface RunningServer {
   token: string;
   tempRoot: string;
   dataDir: string;
+  xdgDataHome: string;
   stop: () => Promise<string>;
 }
 
@@ -105,7 +106,16 @@ function waitForAuthUrl(
   });
 }
 
-export async function startRealServer(extraArgs: string[] = []): Promise<RunningServer> {
+export interface ServerDirs {
+  tempRoot: string;
+  homeDir: string;
+  dataDir: string;
+  xdgDataHome: string;
+}
+
+export async function startRealServer(
+  extraArgsOrFactory: string[] | ((dirs: ServerDirs) => string[]) = [],
+): Promise<RunningServer> {
   const binaryPath = resolveServerBinary();
   if (!fs.existsSync(binaryPath)) {
     throw new Error(
@@ -143,16 +153,24 @@ export async function startRealServer(extraArgs: string[] = []): Promise<Running
   try {
     const configDir = path.join(tempRoot, 'config');
     const cacheDir = path.join(tempRoot, 'cache');
+    const xdgDataHome = path.join(tempRoot, 'xdg-data');
     const homeDir = path.join(tempRoot, 'home');
     fs.mkdirSync(configDir, { recursive: true });
     fs.mkdirSync(cacheDir, { recursive: true });
+    fs.mkdirSync(xdgDataHome, { recursive: true });
     fs.mkdirSync(homeDir, { recursive: true });
+
+    const extraArgs =
+      typeof extraArgsOrFactory === 'function'
+        ? extraArgsOrFactory({ tempRoot, homeDir, dataDir: configDir, xdgDataHome })
+        : extraArgsOrFactory;
 
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       HOME: homeDir,
       XDG_CONFIG_HOME: configDir,
       XDG_CACHE_HOME: cacheDir,
+      XDG_DATA_HOME: xdgDataHome,
       APPDATA: configDir,
       LOCALAPPDATA: cacheDir,
       USERPROFILE: homeDir,
@@ -171,6 +189,7 @@ export async function startRealServer(extraArgs: string[] = []): Promise<Running
       ...info,
       tempRoot,
       dataDir: configDir,
+      xdgDataHome,
       stop,
     };
   } catch (err) {

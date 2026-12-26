@@ -4,6 +4,7 @@ import { ptBR } from '../i18n/pt-BR';
 import type { SidebarPanel } from '../services/transport';
 import { useUIStore } from '../stores/uiStore';
 import { ErrorBoundary } from './ErrorBoundary';
+import { FileTree } from './FileTree';
 
 export function Sidebar() {
   const sidebarWidth = useUIStore((s) => s.sidebarWidth);
@@ -48,13 +49,18 @@ export function Sidebar() {
             </Tabs.List>
           </div>
 
-          <div className="tomo-panel-body">
-            <Tabs.Content value="files">
-              <div className="tomo-panel-empty">
-                <FolderTree className="tomo-panel-empty-icon" size={18} aria-hidden="true" />
-                <p className="tomo-panel-empty-title">{ptBR.sidebar.filesEmptyTitle}</p>
-                <p className="tomo-panel-empty-desc">{ptBR.sidebar.filesEmptyDesc}</p>
-              </div>
+          <div
+            className="tomo-panel-body"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              minBlockSize: 0,
+              flex: 1,
+              padding: 0,
+            }}
+          >
+            <Tabs.Content value="files" className="tomo-tree-tab-content">
+              <FileTree />
             </Tabs.Content>
             <Tabs.Content value="search">
               <div className="tomo-panel-empty">

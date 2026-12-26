@@ -11,6 +11,7 @@ import (
 	"github.com/DaviMGDev/tomo/internal/platform"
 	"github.com/DaviMGDev/tomo/internal/sessions"
 	"github.com/DaviMGDev/tomo/internal/theme"
+	"github.com/DaviMGDev/tomo/internal/workspace"
 )
 
 // AppOptions configures AppService without coupling it to any transport.
@@ -21,7 +22,7 @@ type AppOptions struct {
 	RuntimeMode    RuntimeMode
 	Capabilities   Capabilities
 	Dirs           platform.AppDirs
-	PendingOpens   []string
+	PendingOpens   []workspace.OpenPlan
 	Logger         *slog.Logger
 	ThemeDetect    func() theme.SystemTheme
 	ConfigService  *ConfigService
@@ -35,7 +36,7 @@ type AppService struct {
 	ready        bool
 	logger       *slog.Logger
 	detectTheme  func() theme.SystemTheme
-	pendingOpens []string
+	pendingOpens []workspace.OpenPlan
 }
 
 // NewAppService creates a new transport-agnostic AppService.
@@ -60,8 +61,7 @@ func NewAppService(opts AppOptions) *AppService {
 	if opts.RuntimeMode == "" {
 		opts.RuntimeMode = RuntimeWeb
 	}
-	pending := make([]string, len(opts.PendingOpens))
-	copy(pending, opts.PendingOpens)
+	pending := cloneOpenPlans(opts.PendingOpens)
 
 	return &AppService{
 		opts:         opts,
@@ -69,6 +69,35 @@ func NewAppService(opts AppOptions) *AppService {
 		detectTheme:  detect,
 		pendingOpens: pending,
 	}
+}
+
+func cloneOpenPlans(src []workspace.OpenPlan) []workspace.OpenPlan {
+	out := make([]workspace.OpenPlan, len(src))
+	for i, p := range src {
+		groups := make([]workspace.OpenGroup, len(p.Groups))
+		for j, g := range p.Groups {
+			g.Files = append([]string{}, g.Files...)
+			if g.Files == nil {
+				g.Files = []string{}
+			}
+			groups[j] = g
+		}
+		ignored := append([]workspace.IgnoredEntry{}, p.Ignored...)
+		if ignored == nil {
+			ignored = []workspace.IgnoredEntry{}
+		}
+		warnings := append([]string{}, p.Warnings...)
+		if warnings == nil {
+			warnings = []string{}
+		}
+		out[i] = workspace.OpenPlan{
+			Groups:   groups,
+			Winner:   p.Winner,
+			Ignored:  ignored,
+			Warnings: warnings,
+		}
+	}
+	return out
 }
 
 // Bootstrap returns the initial state required by the frontend at startup (SPEC §9.4).
@@ -90,8 +119,7 @@ func (s *AppService) Bootstrap() Result[BootstrapPayload] {
 	}
 
 	s.mu.RLock()
-	pending := make([]string, len(s.pendingOpens))
-	copy(pending, s.pendingOpens)
+	pending := cloneOpenPlans(s.pendingOpens)
 	s.mu.RUnlock()
 
 	return OKResult(BootstrapPayload{

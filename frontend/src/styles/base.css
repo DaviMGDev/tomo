@@ -163,6 +163,17 @@ body {
   border-color: var(--tomo-accent-hover);
 }
 
+.tomo-button--danger {
+  background-color: var(--tomo-danger-soft);
+  border-color: var(--tomo-danger);
+  color: var(--tomo-danger);
+}
+
+.tomo-button--danger:hover:not(:disabled) {
+  outline: 1px solid var(--tomo-danger);
+  outline-offset: -1px;
+}
+
 .tomo-button--icon {
   padding: 0;
 }

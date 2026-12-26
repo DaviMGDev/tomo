@@ -68,6 +68,10 @@ export interface MockTransportHandle {
 export function createMockTransport(options?: {
   bootstrap?: BootstrapPayload;
   bootstrapError?: { code: 'IO' | 'NOT_FOUND'; message: string };
+  workspaceHandler?: (
+    method: string,
+    params?: Record<string, unknown>,
+  ) => Promise<Result<unknown>> | Result<unknown>;
 }): MockTransportHandle {
   const payload = options?.bootstrap ?? makeBootstrapPayload();
   let currentConfig: Config = structuredClone(payload.config);
@@ -83,6 +87,10 @@ export function createMockTransport(options?: {
       params?: Record<string, unknown>,
     ): Promise<Result<T>> {
       calls.push({ service, method, params });
+
+      if (service === 'WorkspaceService' && options?.workspaceHandler) {
+        return (await options.workspaceHandler(method, params)) as Result<T>;
+      }
 
       if (service === 'AppService' && method === 'Bootstrap') {
         if (options?.bootstrapError) {
@@ -152,7 +160,7 @@ export function createMockTransport(options?: {
       return () => stateListeners.delete(listener);
     },
     getAssetUrl(rootKey, relPath) {
-      return `/assets/${rootKey}/${relPath}`;
+      return `/assets/${encodeURIComponent(rootKey)}/${relPath.split('/').map(encodeURIComponent).join('/')}`;
     },
     dispose() {
       eventListeners.clear();

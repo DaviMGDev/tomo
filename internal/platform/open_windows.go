@@ -46,8 +46,26 @@ func openURL(target string) error {
 	return shellExecuteOpen(target)
 }
 
+func openFileDefault(cleaned string) error {
+	return shellExecuteOpen(cleaned)
+}
+
 func openDir(cleaned string) error {
 	cmd := exec.Command("explorer.exe", cleaned)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go func() { _ = cmd.Wait() }()
+	return nil
+}
+
+func revealPath(cleaned string, isDir bool) error {
+	var cmd *exec.Cmd
+	if isDir {
+		cmd = exec.Command("explorer.exe", cleaned)
+	} else {
+		cmd = exec.Command("explorer.exe", "/select,"+cleaned)
+	}
 	if err := cmd.Start(); err != nil {
 		return err
 	}

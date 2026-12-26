@@ -4,6 +4,7 @@ package security
 import (
 	"errors"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -101,12 +102,117 @@ func NormalizeRelPath(rel string) (string, error) {
 	return strings.Join(parts, "/"), nil
 }
 
-// ResolveExisting confines rel to rootAbs and ensures the real resolved path (after symlinks)
-// remains strictly inside the real path of rootAbs.
-func ResolveExisting(rootAbs, rel string, allowIgnored bool) (absPath string, canonicalRel string, err error) {
+func resolveRealRoot(rootAbs string) (string, error) {
 	if rootAbs == "" {
+		return "", ErrOutsideRoot
+	}
+	realRoot, err := filepath.EvalSymlinks(rootAbs)
+	if err != nil {
+		return "", ErrOutsideRoot
+	}
+	return filepath.Clean(realRoot), nil
+}
+
+func walkNoSymlinks(realRoot string, parts []string) (string, error) {
+	cur := realRoot
+	for _, seg := range parts {
+		cur = filepath.Join(cur, seg)
+		info, err := os.Lstat(cur)
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return "", ErrNotFound
+			}
+			return "", ErrOutsideRoot
+		}
+		// Reject symlinks and irregular reparse points (such as Windows NTFS junctions).
+		if info.Mode()&os.ModeSymlink != 0 || info.Mode()&os.ModeIrregular != 0 {
+			return "", ErrOutsideRoot
+		}
+	}
+	realTarget, err := filepath.EvalSymlinks(cur)
+	if err != nil {
+		return "", ErrOutsideRoot
+	}
+	realTarget = filepath.Clean(realTarget)
+	if realTarget != cur {
+		return "", ErrOutsideRoot
+	}
+	relCheck, err := filepath.Rel(realRoot, realTarget)
+	if err != nil || relCheck == ".." || strings.HasPrefix(relCheck, ".."+string(filepath.Separator)) {
+		return "", ErrOutsideRoot
+	}
+	return realTarget, nil
+}
+
+// ResolveExisting confines rel to rootAbs, walks every segment rejecting symlinks,
+// and ensures the target stays strictly inside the real path of rootAbs.
+func ResolveExisting(rootAbs, rel string, allowIgnored bool) (absPath string, canonicalRel string, err error) {
+	canonicalRel, err = NormalizeRelPath(rel)
+	if err != nil {
+		return "", "", err
+	}
+	parts := strings.Split(canonicalRel, "/")
+	if !allowIgnored {
+		for _, seg := range parts {
+			if IsIgnoredSegment(seg) {
+				return "", "", ErrIgnoredPath
+			}
+		}
+	}
+	realRoot, err := resolveRealRoot(rootAbs)
+	if err != nil {
+		return "", "", err
+	}
+	cur, err := walkNoSymlinks(realRoot, parts)
+	if err != nil {
+		return "", "", err
+	}
+	if cur == realRoot {
 		return "", "", ErrOutsideRoot
 	}
+	return cur, canonicalRel, nil
+}
+
+// ResolveDirExisting confines relDir ("" allowed for workspace root) to rootAbs,
+// rejects symlinks along every segment, and verifies the target is a directory.
+func ResolveDirExisting(rootAbs, relDir string, allowIgnored bool) (absPath string, canonicalRel string, err error) {
+	realRoot, err := resolveRealRoot(rootAbs)
+	if err != nil {
+		return "", "", err
+	}
+	if relDir == "" {
+		info, statErr := os.Stat(realRoot)
+		if statErr != nil || !info.IsDir() {
+			return "", "", ErrNotFound
+		}
+		return realRoot, "", nil
+	}
+	canonicalRel, err = NormalizeRelPath(relDir)
+	if err != nil {
+		return "", "", err
+	}
+	parts := strings.Split(canonicalRel, "/")
+	if !allowIgnored {
+		for _, seg := range parts {
+			if IsIgnoredSegment(seg) {
+				return "", "", ErrIgnoredPath
+			}
+		}
+	}
+	cur, err := walkNoSymlinks(realRoot, parts)
+	if err != nil {
+		return "", "", err
+	}
+	info, statErr := os.Stat(cur)
+	if statErr != nil || !info.IsDir() {
+		return "", "", ErrNotFound
+	}
+	return cur, canonicalRel, nil
+}
+
+// ResolveNew confines a target path for note/folder creation, rename, or move.
+// The parent directory must already exist inside rootAbs without symlinks.
+func ResolveNew(rootAbs, rel string, allowIgnored bool) (absPath string, canonicalRel string, err error) {
 	canonicalRel, err = NormalizeRelPath(rel)
 	if err != nil {
 		return "", "", err
@@ -118,33 +224,14 @@ func ResolveExisting(rootAbs, rel string, allowIgnored bool) (absPath string, ca
 			}
 		}
 	}
-
-	realRoot, err := filepath.EvalSymlinks(rootAbs)
+	parentRel := path.Dir(canonicalRel)
+	if parentRel == "." {
+		parentRel = ""
+	}
+	base := path.Base(canonicalRel)
+	parentAbs, _, err := ResolveDirExisting(rootAbs, parentRel, allowIgnored)
 	if err != nil {
-		return "", "", ErrOutsideRoot
+		return "", "", err
 	}
-	realRoot = filepath.Clean(realRoot)
-
-	candidate := filepath.Join(realRoot, filepath.FromSlash(canonicalRel))
-	realTarget, err := filepath.EvalSymlinks(candidate)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return "", "", ErrNotFound
-		}
-		return "", "", ErrOutsideRoot
-	}
-	realTarget = filepath.Clean(realTarget)
-
-	relCheck, err := filepath.Rel(realRoot, realTarget)
-	if err != nil || relCheck == "." || relCheck == ".." || strings.HasPrefix(relCheck, ".."+string(filepath.Separator)) {
-		return "", "", ErrOutsideRoot
-	}
-	if !allowIgnored {
-		for _, seg := range strings.Split(filepath.ToSlash(relCheck), "/") {
-			if IsIgnoredSegment(seg) {
-				return "", "", ErrIgnoredPath
-			}
-		}
-	}
-	return realTarget, canonicalRel, nil
+	return filepath.Join(parentAbs, base), canonicalRel, nil
 }

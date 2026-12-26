@@ -21,7 +21,8 @@ export interface ServiceError {
 }
 
 export type Result<T> =
-  { ok: true; value: T; error?: never } | { ok: false; value?: unknown; error: ServiceError };
+  | { ok: true; value: T; error?: ServiceError }
+  | { ok: false; value?: unknown; error: ServiceError };
 
 export type RuntimeMode = 'web' | 'desktop';
 export type ColorScheme = 'light' | 'dark';
@@ -35,6 +36,88 @@ export type SettingsSection = 'appearance' | 'editor' | 'files' | 'shortcuts' | 
 export type SidebarPanel = 'files' | 'search' | 'tags';
 export type RightPanelTab = 'outline' | 'backlinks';
 export type ViewMode = 'edit' | 'read' | 'split';
+
+export type OpenMode = 'folder' | 'single';
+export type EntryKind = 'dir' | 'note' | 'txt' | 'image';
+
+export interface OpenGroup {
+  mode: OpenMode;
+  rootAbs: string;
+  rootKey: string;
+  files: string[];
+  fromDir: boolean;
+}
+
+export interface IgnoredEntry {
+  path: string;
+  reason: string;
+}
+
+export interface OpenPlan {
+  groups: OpenGroup[];
+  winner: number;
+  ignored: IgnoredEntry[];
+  warnings: string[];
+}
+
+export interface WorkspaceInfo {
+  rootKey: string;
+  rootAbs: string;
+  name: string;
+  mode: OpenMode;
+  generation: number;
+  watcherWarning?: string;
+}
+
+export interface TreeEntry {
+  name: string;
+  relPath: string;
+  kind: EntryKind;
+  hasChildren?: boolean;
+}
+
+export interface ListDirResult {
+  entries: TreeEntry[];
+  truncated: boolean;
+}
+
+export interface BrowseEntry {
+  name: string;
+  absPath: string;
+  isDir: boolean;
+  kind?: EntryKind;
+}
+
+export interface BrowseDirResult {
+  currentAbs: string;
+  parentAbs?: string;
+  homeAbs?: string;
+  entries: BrowseEntry[];
+}
+
+export interface RenameResult {
+  fromRel: string;
+  toRel: string;
+  kind: EntryKind;
+}
+
+export interface TrashFailure {
+  relPath: string;
+  message: string;
+}
+
+export interface TrashResult {
+  trashed: string[];
+  failed: TrashFailure[];
+}
+
+export interface FSChangeBatch {
+  generation: number;
+  added: string[];
+  modified: string[];
+  removed: string[];
+  warning?: string;
+}
 
 export interface ThemePalette {
   accent?: string;
@@ -203,7 +286,7 @@ export interface BootstrapPayload {
   capabilities: Capabilities;
   systemTheme: SystemTheme;
   paths: AppDirs;
-  pendingOpens: string[];
+  pendingOpens: OpenPlan[];
   build: BuildInfo;
   config: Config;
   sessions: Sessions;

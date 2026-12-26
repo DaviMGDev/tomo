@@ -1,0 +1,487 @@
+/* Árvore de arquivos, modais de abertura/movimentação/Lixeira e visualização de arquivo/imagem.
+ * Exclusivamente tokens semânticos --tomo-* (zero cores hexadecimais hardcoded). */
+
+.tomo-tree-tab-content {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  flex: 1;
+}
+
+.tomo-tree-tab-content[hidden],
+.tomo-tree-tab-content[data-state='inactive'] {
+  display: none;
+}
+
+.tomo-tree-wrap {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  flex: 1;
+}
+
+.tomo-tree-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tomo-space-1);
+  padding: var(--tomo-space-2) var(--tomo-space-2) var(--tomo-space-2) var(--tomo-space-3);
+  border-block-end: 1px solid var(--tomo-border);
+  flex-shrink: 0;
+}
+
+.tomo-tree-root-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--tomo-text-caption);
+  font-weight: 600;
+  color: var(--tomo-fg);
+  letter-spacing: 0.01em;
+}
+
+.tomo-tree-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.tomo-tree-scroll {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--tomo-space-1) var(--tomo-space-1) var(--tomo-space-3);
+  position: relative;
+}
+
+.tomo-tree-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.tomo-tree-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--tomo-space-1);
+  block-size: 28px;
+  padding-inline-end: var(--tomo-space-1);
+  border-radius: var(--tomo-radius-sm);
+  color: var(--tomo-fg-2);
+  font-size: var(--tomo-text-body);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+.tomo-tree-row:hover {
+  background-color: var(--tomo-bg-hover);
+  color: var(--tomo-fg);
+}
+
+.tomo-tree-row:focus-visible {
+  outline: 2px solid var(--tomo-focus-ring);
+  outline-offset: -2px;
+}
+
+.tomo-tree-row--selected {
+  background-color: var(--tomo-bg-hover);
+  color: var(--tomo-fg);
+}
+
+.tomo-tree-row--active {
+  background-color: var(--tomo-accent-soft);
+  color: var(--tomo-fg);
+  font-weight: 500;
+}
+
+.tomo-tree-row--active::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 4px;
+  inline-size: 3px;
+  border-radius: 2px;
+  background-color: var(--tomo-accent);
+}
+
+.tomo-tree-guides {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  pointer-events: none;
+}
+
+.tomo-tree-guide {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 1px;
+  background-color: var(--tomo-border);
+}
+
+.tomo-tree-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 16px;
+  block-size: 16px;
+  flex-shrink: 0;
+  color: var(--tomo-fg-3);
+}
+
+.tomo-tree-icon {
+  flex-shrink: 0;
+  color: var(--tomo-fg-3);
+}
+
+.tomo-tree-row--dir .tomo-tree-icon {
+  color: var(--tomo-fg-2);
+}
+
+.tomo-tree-row--active .tomo-tree-icon {
+  color: var(--tomo-accent);
+}
+
+.tomo-tree-label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tomo-tree-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border: 0;
+  border-radius: var(--tomo-radius-sm);
+  background: transparent;
+  color: var(--tomo-fg-2);
+  cursor: pointer;
+  opacity: 0;
+  flex-shrink: 0;
+}
+
+.tomo-tree-row:hover .tomo-tree-more,
+.tomo-tree-row:focus-within .tomo-tree-more,
+.tomo-tree-row--selected .tomo-tree-more,
+.tomo-tree-more[data-state='open'] {
+  opacity: 1;
+}
+
+.tomo-tree-more:hover {
+  background-color: var(--tomo-bg-hover);
+  color: var(--tomo-fg);
+}
+
+.tomo-tree-rename-wrap {
+  flex: 1;
+  min-inline-size: 0;
+  position: relative;
+}
+
+.tomo-tree-rename-input {
+  inline-size: 100%;
+  block-size: 22px;
+  padding: 0 var(--tomo-space-1);
+  border: 1px solid var(--tomo-accent);
+  border-radius: var(--tomo-radius-sm);
+  background-color: var(--tomo-bg-surface);
+  color: var(--tomo-fg);
+  font-family: inherit;
+  font-size: var(--tomo-text-body);
+  outline: none;
+}
+
+.tomo-tree-rename-input--error {
+  border-color: var(--tomo-danger);
+}
+
+.tomo-tree-rename-error {
+  margin: var(--tomo-space-1) var(--tomo-space-2);
+  padding: var(--tomo-space-1) var(--tomo-space-2);
+  border: 1px solid var(--tomo-danger);
+  border-radius: var(--tomo-radius-sm);
+  background-color: var(--tomo-danger-soft);
+  color: var(--tomo-danger);
+  font-size: var(--tomo-text-caption);
+  line-height: 1.35;
+}
+
+.tomo-tree-notice {
+  margin: var(--tomo-space-2);
+  padding: var(--tomo-space-2);
+  border: 1px solid var(--tomo-border);
+  border-radius: var(--tomo-radius-sm);
+  background-color: var(--tomo-bg-chrome);
+  color: var(--tomo-fg-2);
+  font-size: var(--tomo-text-caption);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tomo-space-2);
+  align-items: flex-start;
+}
+
+.tomo-menu-item--danger {
+  color: var(--tomo-danger);
+}
+
+.tomo-menu-item--danger[data-highlighted] {
+  background-color: var(--tomo-danger-soft);
+  color: var(--tomo-danger);
+  outline-color: var(--tomo-danger);
+}
+
+/* Modal picker de pasta/arquivo */
+.tomo-picker-dialog {
+  inline-size: min(680px, calc(100vw - 32px));
+  block-size: min(560px, calc(100dvh - 32px));
+}
+
+.tomo-picker-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--tomo-space-2);
+  padding: var(--tomo-space-3) var(--tomo-space-4);
+  border-block-end: 1px solid var(--tomo-border);
+  background-color: var(--tomo-bg-chrome);
+}
+
+.tomo-picker-path-form {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+  gap: var(--tomo-space-2);
+}
+
+.tomo-text-input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 32px;
+  padding: 0 var(--tomo-space-3);
+  border: 1px solid var(--tomo-border-strong);
+  border-radius: var(--tomo-btn-radius);
+  background-color: var(--tomo-bg-surface);
+  color: var(--tomo-fg);
+  font-family: inherit;
+  font-size: var(--tomo-text-body);
+}
+
+.tomo-text-input:focus-visible {
+  outline: 2px solid var(--tomo-focus-ring);
+  outline-offset: -1px;
+  border-color: var(--tomo-accent);
+}
+
+.tomo-picker-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: var(--tomo-space-2) var(--tomo-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tomo-picker-item {
+  display: flex;
+  align-items: center;
+  gap: var(--tomo-space-2);
+  min-block-size: 34px;
+  padding: 0 var(--tomo-space-3);
+  border: 0;
+  border-radius: var(--tomo-radius-sm);
+  background: transparent;
+  color: var(--tomo-fg);
+  font-family: inherit;
+  font-size: var(--tomo-text-body);
+  text-align: start;
+  cursor: pointer;
+  width: 100%;
+}
+
+.tomo-picker-item:hover:not(:disabled) {
+  background-color: var(--tomo-bg-hover);
+}
+
+.tomo-picker-item--selected {
+  background-color: var(--tomo-accent-soft);
+  color: var(--tomo-accent);
+  font-weight: 500;
+}
+
+.tomo-picker-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tomo-picker-name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Move dialog */
+.tomo-move-dialog {
+  inline-size: min(480px, calc(100vw - 32px));
+  block-size: min(440px, calc(100dvh - 32px));
+}
+
+/* Banners e pré-visualizações no centro */
+.tomo-workspace-banners {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tomo-space-2);
+  padding: var(--tomo-space-3) var(--tomo-space-4) 0;
+}
+
+.tomo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tomo-space-3);
+  padding: var(--tomo-space-2) var(--tomo-space-3);
+  border-radius: var(--tomo-radius-md);
+  border: 1px solid var(--tomo-border-strong);
+  background-color: var(--tomo-bg-surface);
+  color: var(--tomo-fg);
+  font-size: var(--tomo-text-caption);
+}
+
+.tomo-banner--warning {
+  border-color: var(--tomo-warning);
+  background-color: var(--tomo-warning-soft);
+}
+
+.tomo-banner--danger {
+  border-color: var(--tomo-danger);
+  background-color: var(--tomo-danger-soft);
+}
+
+.tomo-banner--accent {
+  border-color: var(--tomo-accent);
+  background-color: var(--tomo-accent-soft);
+}
+
+.tomo-banner-body {
+  display: flex;
+  align-items: center;
+  gap: var(--tomo-space-2);
+  min-inline-size: 0;
+}
+
+.tomo-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.tomo-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tomo-space-2);
+  flex-shrink: 0;
+}
+
+.tomo-preview-stage {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding: var(--tomo-space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tomo-space-4);
+}
+
+.tomo-preview-card {
+  inline-size: min(680px, 100%);
+  padding: var(--tomo-space-5);
+  border-radius: var(--tomo-radius-lg);
+  border: 1px solid var(--tomo-border);
+  background-color: var(--tomo-bg-surface);
+  box-shadow: var(--tomo-shadow-flyout);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tomo-space-3);
+}
+
+.tomo-image-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 240px;
+  max-block-size: 62dvh;
+  padding: var(--tomo-space-4);
+  border-radius: var(--tomo-radius-md);
+  border: 1px solid var(--tomo-border);
+  background-image:
+    linear-gradient(45deg, var(--tomo-bg-hover) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--tomo-bg-hover) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--tomo-bg-hover) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--tomo-bg-hover) 75%);
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+  background-color: var(--tomo-bg-content);
+}
+
+.tomo-image-frame img {
+  max-inline-size: 100%;
+  max-block-size: 55dvh;
+  object-fit: contain;
+  border-radius: var(--tomo-radius-sm);
+}
+
+.tomo-single-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tomo-space-2);
+}
+
+.tomo-recent-open-btn {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--tomo-space-1) var(--tomo-space-2);
+  border: 0;
+  border-radius: var(--tomo-radius-sm);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.tomo-recent-open-btn:hover {
+  background-color: var(--tomo-bg-hover);
+}
+
+.tomo-recent-open-btn:focus-visible {
+  outline: 2px solid var(--tomo-focus-ring);
+  outline-offset: -1px;
+}
+
+.tomo-badge--accent {
+  background-color: var(--tomo-accent-soft);
+  color: var(--tomo-accent);
+  border-color: var(--tomo-accent);
+}

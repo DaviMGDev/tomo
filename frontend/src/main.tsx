@@ -9,6 +9,7 @@ import './styles/themes/qt.css';
 import './styles/base.css';
 import './styles/shell.css';
 import './styles/overlays.css';
+import './styles/tree.css';
 import './styles/forced-colors.css';
 
 const rootEl = document.getElementById('root');

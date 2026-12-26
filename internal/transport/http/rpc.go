@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/DaviMGDev/tomo/internal/sessions"
+	"github.com/DaviMGDev/tomo/internal/workspace"
 	"github.com/DaviMGDev/tomo/services"
 )
 
@@ -66,6 +67,27 @@ func (s *Server) handleRPC(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	decode := func(dst any) bool {
+		if len(trimmed) == 0 {
+			return true
+		}
+		if err := json.Unmarshal(trimmed, dst); err != nil {
+			wroteHeader = true
+			writeJSON(w, http.StatusBadRequest, services.ErrResult[any](services.ErrInvalidArgs, "Parâmetros inválidos."))
+			return false
+		}
+		return true
+	}
+
+	requireWorkspace := func() bool {
+		if s.workspace == nil {
+			wroteHeader = true
+			writeJSON(w, http.StatusNotFound, services.ErrResult[any](services.ErrNotFound, "Serviço de pasta não disponível."))
+			return false
+		}
+		return true
+	}
+
 	switch r.URL.Path {
 	case "/api/AppService/Bootstrap":
 		wroteHeader = true
@@ -89,12 +111,8 @@ func (s *Server) handleRPC(w http.ResponseWriter, r *http.Request) {
 		var args struct {
 			URL string `json:"url"`
 		}
-		if len(trimmed) > 0 {
-			if err := json.Unmarshal(trimmed, &args); err != nil {
-				wroteHeader = true
-				writeJSON(w, http.StatusBadRequest, services.ErrResult[any](services.ErrInvalidArgs, "Parâmetros inválidos."))
-				return
-			}
+		if !decode(&args) {
+			return
 		}
 		wroteHeader = true
 		writeJSON(w, http.StatusOK, s.app.OpenExternal(args.URL))
@@ -113,12 +131,8 @@ func (s *Server) handleRPC(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		var patch map[string]any
-		if len(trimmed) > 0 {
-			if err := json.Unmarshal(trimmed, &patch); err != nil {
-				wroteHeader = true
-				writeJSON(w, http.StatusBadRequest, services.ErrResult[any](services.ErrInvalidArgs, "Patch de configuração inválido."))
-				return
-			}
+		if !decode(&patch) {
+			return
 		}
 		wroteHeader = true
 		writeJSON(w, http.StatusOK, s.config.UpdateConfig(patch))
@@ -157,6 +171,170 @@ func (s *Server) handleRPC(w http.ResponseWriter, r *http.Request) {
 		}
 		wroteHeader = true
 		writeJSON(w, http.StatusOK, s.sessions.SaveSessions(state))
+	case "/api/WorkspaceService/PlanOpen":
+		if !requireWorkspace() {
+			return
+		}
+		var args struct {
+			Paths []string `json:"paths"`
+			Cwd   string   `json:"cwd"`
+		}
+		if !decode(&args) {
+			return
+		}
+		wroteHeader = true
+		writeJSON(w, http.StatusOK, s.workspace.PlanOpen(args.Paths, args.Cwd))
+	case "/api/WorkspaceService/OpenWorkspace":
+		if !requireWorkspace() {
+			return
+		}
+		var args struct {
+			RootAbs string             `json:"rootAbs"`
+			Mode    workspace.OpenMode `json:"mode"`
+		}
+		if !decode(&args) {
+			return
+		}
+		wroteHeader = true
+		writeJSON(w, http.StatusOK, s.workspace.OpenWorkspace(args.RootAbs, args.Mode))
+	case "/api/WorkspaceService/CloseWorkspace":
+		if !requireWorkspace() {
+			return
+		}
+		wroteHeader = true
+		writeJSON(w, http.StatusOK, s.workspace.CloseWorkspace())
+	case "/api/WorkspaceService/ListDirectory":
+		if !requireWorkspace() {
+			return
+		}
+		var args struct {
+			RootKey string `json:"rootKey"`
+			RelDir  string `json:"relDir"`
+		}
+		if !decode(&args) {
+			return
+		}
+		wroteHeader = true
+		writeJSON(w, http.StatusOK, s.workspace.ListDirectory(args.RootKey, args.RelDir))
+	case "/api/WorkspaceService/ListFolders":
+		if !requireWorkspace() {
+			return
+		}
+		var args struct {
+			RootKey string `json:"rootKey"`
+		}
+		if !decode(&args) {
+			return
+		}
+		wroteHeader = true
+		writeJSON(w, http.StatusOK, s.workspace.ListFolders(args.RootKey))
+	case "/api/WorkspaceService/BrowseDirectory":
+		if !requireWorkspace() {
+			return
+		}
+		var args struct {
+			AbsPath string `json:"absPath"`
+		}
+		if !decode(&args) {
+			return
+		}
+		wroteHeader = true
+		writeJSON(w, http.StatusOK, s.workspace.BrowseDirectory(args.AbsPath))
+	case "/api/WorkspaceService/CreateNote":
+		if !requireWorkspace() {
+			return
+		}
+		var args struct {
+			RootKey string `json:"rootKey"`
+			DirRel  string `json:"dirRel"`
+			Name    string `json:"name"`
+		}
+		if !decode(&args) {
+			return
+		}
+		wroteHeader = true
+		writeJSON(w, http.StatusOK, s.workspace.CreateNote(args.RootKey, args.DirRel, args.Name))
+	case "/api/WorkspaceService/CreateFolder":
+		if !requireWorkspace() {
+			return
+		}
+		var args struct {
+			RootKey string `json:"rootKey"`
+			DirRel  string `json:"dirRel"`
+			Name    string `json:"name"`
+		}
+		if !decode(&args) {
+			return
+		}
+		wroteHeader = true
+		writeJSON(w, http.StatusOK, s.workspace.CreateFolder(args.RootKey, args.DirRel, args.Name))
+	case "/api/WorkspaceService/RenameEntry":
+		if !requireWorkspace() {
+			return
+		}
+		var args struct {
+			RootKey string `json:"rootKey"`
+			FromRel string `json:"fromRel"`
+			ToRel   string `json:"toRel"`
+		}
+		if !decode(&args) {
+			return
+		}
+		wroteHeader = true
+		writeJSON(w, http.StatusOK, s.workspace.RenameEntry(args.RootKey, args.FromRel, args.ToRel))
+	case "/api/WorkspaceService/MoveFile":
+		if !requireWorkspace() {
+			return
+		}
+		var args struct {
+			RootKey    string `json:"rootKey"`
+			FromRel    string `json:"fromRel"`
+			DestDirRel string `json:"destDirRel"`
+		}
+		if !decode(&args) {
+			return
+		}
+		wroteHeader = true
+		writeJSON(w, http.StatusOK, s.workspace.MoveFile(args.RootKey, args.FromRel, args.DestDirRel))
+	case "/api/WorkspaceService/TrashEntries":
+		if !requireWorkspace() {
+			return
+		}
+		var args struct {
+			RootKey  string   `json:"rootKey"`
+			RelPaths []string `json:"relPaths"`
+		}
+		if !decode(&args) {
+			return
+		}
+		wroteHeader = true
+		writeJSON(w, http.StatusOK, s.workspace.TrashEntries(args.RootKey, args.RelPaths))
+	case "/api/WorkspaceService/RevealInFileManager":
+		if !requireWorkspace() {
+			return
+		}
+		var args struct {
+			RootKey string `json:"rootKey"`
+			RelPath string `json:"relPath"`
+		}
+		if !decode(&args) {
+			return
+		}
+		wroteHeader = true
+		writeJSON(w, http.StatusOK, s.workspace.RevealInFileManager(args.RootKey, args.RelPath))
+	case "/api/WorkspaceService/OpenWithDefault":
+		if !requireWorkspace() {
+			return
+		}
+		var args struct {
+			RootKey string `json:"rootKey"`
+			RelPath string `json:"relPath"`
+		}
+		if !decode(&args) {
+			return
+		}
+		wroteHeader = true
+		writeJSON(w, http.StatusOK, s.workspace.OpenWithDefault(args.RootKey, args.RelPath))
 	default:
 		wroteHeader = true
 		writeJSON(w, http.StatusNotFound, services.ErrResult[any](services.ErrNotFound, "Método não encontrado."))
