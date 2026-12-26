@@ -12,7 +12,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/DaviMGDev/tomo/internal/config"
 	"github.com/DaviMGDev/tomo/internal/platform"
+	"github.com/DaviMGDev/tomo/internal/sessions"
 	"github.com/DaviMGDev/tomo/internal/theme"
 	"github.com/DaviMGDev/tomo/services"
 )
@@ -29,14 +31,17 @@ func (p testRootProvider) ActiveRoot() (string, string, bool) {
 func startTestServer(t *testing.T, rootDir string) (*Server, *services.EventBus) {
 	t.Helper()
 	bus := services.NewEventBus()
+	dataDir := t.TempDir()
+	cfgSvc := services.NewConfigService(config.NewStore(dataDir, nil), nil)
+	sessSvc := services.NewSessionService(sessions.NewStore(dataDir, nil), nil)
 	app := services.NewAppService(services.AppOptions{
 		Version:     "0.1.0-test",
 		Commit:      "deadbeef",
 		BuildDate:   "2026-12-25",
 		RuntimeMode: services.RuntimeWeb,
 		Dirs: platform.AppDirs{
-			DataDir:  "/tmp/tomo-data",
-			CacheDir: "/tmp/tomo-cache",
+			DataDir:  dataDir,
+			CacheDir: t.TempDir(),
 		},
 		ThemeDetect: func() theme.SystemTheme {
 			return theme.SystemTheme{
@@ -44,13 +49,17 @@ func startTestServer(t *testing.T, rootDir string) (*Server, *services.EventBus)
 				SuggestedStyle: theme.StyleTomo,
 			}
 		},
+		ConfigService:  cfgSvc,
+		SessionService: sessSvc,
 	})
 	srv, err := NewServer(Options{
-		Host:         "127.0.0.1",
-		Port:         0,
-		AppService:   app,
-		EventBus:     bus,
-		RootProvider: testRootProvider{key: "rk1", abs: rootDir},
+		Host:           "127.0.0.1",
+		Port:           0,
+		AppService:     app,
+		ConfigService:  cfgSvc,
+		SessionService: sessSvc,
+		EventBus:       bus,
+		RootProvider:   testRootProvider{key: "rk1", abs: rootDir},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -154,6 +163,7 @@ func TestAuthHostOriginAndCSP(t *testing.T) {
 	reqOK, _ := http.NewRequest(http.MethodPost, srv.BaseURL()+"/api/AppService/Bootstrap", strings.NewReader("{}"))
 	reqOK.Header.Set("X-Tomo-Token", srv.SessionToken())
 	reqOK.Header.Set("Origin", srv.BaseURL())
+	reqOK.Header.Set("Content-Type", "application/json")
 	respOK, err := client.Do(reqOK)
 	if err != nil {
 		t.Fatal(err)
@@ -221,6 +231,7 @@ func TestAuthHostOriginAndCSP(t *testing.T) {
 	reqCSRF, _ := http.NewRequest(http.MethodPost, srv.BaseURL()+"/api/AppService/Ready", strings.NewReader("{}"))
 	reqCSRF.AddCookie(sessionCookie)
 	reqCSRF.Header.Set("X-Tomo-CSRF", csrfCookie.Value)
+	reqCSRF.Header.Set("Content-Type", "application/json")
 	respCSRF, err := client.Do(reqCSRF)
 	if err != nil {
 		t.Fatal(err)
@@ -344,5 +355,71 @@ func TestSSEStream(t *testing.T) {
 	dataLine, err := reader.ReadString('\n')
 	if err != nil || !strings.Contains(dataLine, `"colorScheme":"dark"`) {
 		t.Fatalf("unexpected SSE data line: %q (err=%v)", dataLine, err)
+	}
+}
+
+func TestConfigAndSessionRPC(t *testing.T) {
+	srv, _ := startTestServer(t, t.TempDir())
+	post := func(path, body string) (int, []byte) {
+		t.Helper()
+		req, _ := http.NewRequest(http.MethodPost, srv.BaseURL()+path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Tomo-Token", srv.SessionToken())
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		b, err := io.ReadAll(resp.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp.StatusCode, b
+	}
+
+	st, raw := post("/api/ConfigService/UpdateConfig", `{"appearance":{"style":"qt","theme":"dark","uiZoom":120}}`)
+	if st != http.StatusOK || !strings.Contains(string(raw), `"style":"qt"`) || !strings.Contains(string(raw), `"uiZoom":120`) {
+		t.Fatalf("UpdateConfig = %d %s", st, raw)
+	}
+	st, raw = post("/api/ConfigService/GetConfig", `{}`)
+	if st != http.StatusOK || !strings.Contains(string(raw), `"style":"qt"`) {
+		t.Fatalf("GetConfig = %d %s", st, raw)
+	}
+	st, raw = post("/api/ConfigService/ResetConfig", `{}`)
+	if st != http.StatusOK || !strings.Contains(string(raw), `"style":"tomo"`) {
+		t.Fatalf("ResetConfig = %d %s", st, raw)
+	}
+	st, _ = post("/api/ConfigService/UpdateConfig", `[]`)
+	if st != http.StatusBadRequest {
+		t.Fatalf("expected 400 on array patch, got %d", st)
+	}
+
+	st, raw = post("/api/SessionService/SaveSessions", `{"version":1,"folders":{"/a":{"displayPath":"/a","lastOpenedAt":10,"sidebar":{"visible":true,"width":320,"panel":"search"},"rightPanel":{"visible":false,"width":280,"panel":"backlinks"}}}}`)
+	if st != http.StatusOK || !strings.Contains(string(raw), `"panel":"search"`) {
+		t.Fatalf("SaveSessions = %d %s", st, raw)
+	}
+	st, raw = post("/api/SessionService/LoadSessions", `{}`)
+	if st != http.StatusOK || !strings.Contains(string(raw), `"displayPath":"/a"`) {
+		t.Fatalf("LoadSessions = %d %s", st, raw)
+	}
+
+	for _, bad := range []string{"", "null", "{}"} {
+		st, _ = post("/api/SessionService/SaveSessions", bad)
+		if st != http.StatusBadRequest {
+			t.Fatalf("SaveSessions(%q) = %d, want 400", bad, st)
+		}
+	}
+
+	// OpenExternal rejects javascript:, backslash hosts, and invalid mailto: URLs via Result error.
+	for _, badURL := range []string{
+		"javascript:alert(1)",
+		`http://evil.com\@good.com`,
+		"mailto:not-an-email",
+	} {
+		payload, _ := json.Marshal(map[string]string{"url": badURL})
+		st, raw = post("/api/AppService/OpenExternal", string(payload))
+		if st != http.StatusOK || !strings.Contains(string(raw), `"ok":false`) {
+			t.Fatalf("expected OpenExternal(%q) rejection, got %d %s", badURL, st, raw)
+		}
 	}
 }

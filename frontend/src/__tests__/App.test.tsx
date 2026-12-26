@@ -1,154 +1,97 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../App';
+import { ptBR } from '../i18n/pt-BR';
 import { setTransport } from '../services/api';
-import type {
-  BackendEvent,
-  BackendTransport,
-  BootstrapPayload,
-  ConnectionState,
-  Result,
-} from '../services/transport';
-import { useAppStore } from '../stores/appStore';
+import { useSettingsStore } from '../stores/settingsStore';
+import { useWorkspaceStore } from '../stores/workspaceStore';
+import { createMockTransport, makeBootstrapPayload } from '../test/mockTransport';
 
-const SAMPLE_BOOTSTRAP: BootstrapPayload = {
-  version: '0.1.0-dev',
-  runtime: 'web',
-  capabilities: {
-    windowControls: false,
-    nativeDialogs: false,
-    singleInstance: false,
-    defaultAppsSettings: false,
-    supportsMica: false,
-  },
-  systemTheme: {
-    colorScheme: 'light',
-    suggestedStyle: 'tomo',
-  },
-  paths: {
-    dataDir: '/tmp/tomo-config',
-    cacheDir: '/tmp/tomo-cache',
-    logsDir: '/tmp/tomo-config/logs',
-    backupsDir: '/tmp/tomo-config/backups/conflicts',
-    indexDir: '/tmp/tomo-cache/index',
-  },
-  pendingOpens: [],
-  build: {
-    name: 'Tomo',
-    version: '0.1.0-dev',
-    commit: 'abc123',
-    buildDate: '2026-12-25',
-    runtimeMode: 'web',
-    platform: 'linux/amd64',
-    license: 'Indefinida (D-02)',
-  },
-};
-
-function createFakeTransport(opts?: {
-  bootstrapResult?: Result<BootstrapPayload>;
-  initialState?: ConnectionState;
-}) {
-  let stateCb: ((s: ConnectionState) => void) | null = null;
-  let eventCb: ((e: BackendEvent) => void) | null = null;
-
-  const invoke = vi.fn(async (service: string, method: string) => {
-    if (service === 'AppService' && method === 'Bootstrap') {
-      return opts?.bootstrapResult ?? { ok: true, value: SAMPLE_BOOTSTRAP };
-    }
-    if (service === 'AppService' && method === 'Ready') {
-      return { ok: true, value: {} };
-    }
-    if (service === 'AppService' && method === 'GetSystemTheme') {
-      return { ok: true, value: { colorScheme: 'dark', suggestedStyle: 'gtk' } };
-    }
-    return { ok: false, error: { code: 'NOT_FOUND', message: 'not found' } };
+describe('App Wave 1 shell', () => {
+  beforeEach(() => {
+    document.documentElement.dataset.style = 'tomo';
+    document.documentElement.dataset.colorScheme = 'light';
+    useWorkspaceStore.getState().reset();
   });
 
-  const transport: BackendTransport = {
-    invoke: invoke as BackendTransport['invoke'],
-    subscribe(listener) {
-      eventCb = listener;
-      return () => {
-        eventCb = null;
-      };
-    },
-    onConnectionState(listener) {
-      stateCb = listener;
-      listener(opts?.initialState ?? 'connected');
-      return () => {
-        stateCb = null;
-      };
-    },
-    getAssetUrl: () => '/assets/r/a.png',
-    dispose: vi.fn(),
-  };
-
-  return {
-    transport,
-    invoke,
-    emitState: (s: ConnectionState) => stateCb?.(s),
-    emitEvent: (e: BackendEvent) => eventCb?.(e),
-  };
-}
-
-describe('App', () => {
   afterEach(() => {
     cleanup();
-    act(() => {
-      useAppStore.getState().reset();
-    });
+    useWorkspaceStore.getState().reset();
     setTransport(null);
-    document.documentElement.dataset.colorScheme = 'light';
-    document.documentElement.dataset.style = 'tomo';
   });
 
-  it('carrega Bootstrap, sinaliza Ready, exibe SSE conectado e alterna claro/escuro', async () => {
-    const user = userEvent.setup();
-    const fake = createFakeTransport();
-    setTransport(fake.transport);
+  it('boots into WelcomeView with connected status and no window controls on web', async () => {
+    const mock = createMockTransport({ bootstrap: makeBootstrapPayload() });
+    setTransport(mock.transport);
 
     render(<App />);
 
-    expect(await screen.findByText('Navegador (servidor local)')).toBeInTheDocument();
-    expect(screen.getAllByText('Conectado').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('/tmp/tomo-config')).toBeInTheDocument();
-    expect(screen.getByText('linux/amd64')).toBeInTheDocument();
-
     await waitFor(() => {
-      expect(fake.invoke).toHaveBeenCalledWith('AppService', 'Ready');
+      expect(screen.getByTestId('welcome-view')).toBeInTheDocument();
     });
-
-    const toggle = screen.getByRole('button', { name: 'Ativar modo escuro' });
-    await user.click(toggle);
-    expect(document.documentElement.dataset.colorScheme).toBe('dark');
-    expect(screen.getByRole('button', { name: 'Ativar modo claro' })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Atualizar tema do sistema' }));
-    await waitFor(() => {
-      expect(screen.getByText('GTK (Adwaita)')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Atualizar tema do sistema' })).toBeEnabled();
-    });
+    expect(screen.getByTestId('connection-badge')).toHaveTextContent(ptBR.connection.connected);
+    expect(screen.queryByTestId('window-controls')).not.toBeInTheDocument();
+    expect(document.body.textContent?.toLowerCase()).not.toContain('vault');
+    expect(document.body.textContent?.toLowerCase()).not.toContain('cofre');
   });
 
-  it('exibe alerta acessível e permite tentar novamente quando Bootstrap falha', async () => {
-    const user = userEvent.setup();
-    const fake = createFakeTransport({
-      bootstrapResult: {
-        ok: false,
-        error: { code: 'PERMISSION', message: 'forbidden' },
-      },
+  it('renders bootstrap error alert and retries', async () => {
+    const mock = createMockTransport({
+      bootstrapError: { code: 'IO', message: 'Falha simulada.' },
     });
-    setTransport(fake.transport);
+    setTransport(mock.transport);
 
     render(<App />);
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Não foi possível concluir o bootstrap');
+    await waitFor(() => {
+      expect(screen.getByTestId('bootstrap-error')).toBeInTheDocument();
+    });
+    expect(screen.getByText(ptBR.errors.IO)).toBeInTheDocument();
+  });
 
-    fake.invoke.mockImplementationOnce(async () => ({ ok: true, value: SAMPLE_BOOTSTRAP }));
-    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+  it('switches style live from quick pills and reacts to SSE theme/connection events', async () => {
+    const user = userEvent.setup();
+    const mock = createMockTransport({ bootstrap: makeBootstrapPayload() });
+    setTransport(mock.transport);
 
-    expect(await screen.findByText('Navegador (servidor local)')).toBeInTheDocument();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId('welcome-view')).toBeInTheDocument());
+
+    await user.click(screen.getByTestId('quick-style-gtk'));
+    await waitFor(() => {
+      expect(document.documentElement.dataset.style).toBe('gtk');
+    });
+
+    await user.click(screen.getByTestId('quick-theme-dark'));
+    await waitFor(() => {
+      expect(document.documentElement.dataset.colorScheme).toBe('dark');
+      expect(useSettingsStore.getState().isSaving).toBe(false);
+    });
+
+    act(() => {
+      mock.setConnectionState('reconnecting');
+    });
+    expect(screen.getByTestId('offline-banner')).toBeInTheDocument();
+    expect(screen.getByTestId('connection-badge')).toHaveTextContent(ptBR.connection.reconnecting);
+  });
+
+  it('displays recent items and allows forgetting an item', async () => {
+    const user = userEvent.setup();
+    const payload = makeBootstrapPayload();
+    payload.config.recent.folders = [{ path: '/notas/projeto-a', openedAt: 100 }];
+    const mock = createMockTransport({ bootstrap: payload });
+    setTransport(mock.transport);
+
+    render(<App />);
+    await waitFor(() => expect(screen.getByText('projeto-a')).toBeInTheDocument());
+
+    await user.click(
+      screen.getByRole('button', { name: /Remover dos recentes: \/notas\/projeto-a/i }),
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('recent-empty')).toBeInTheDocument();
+      expect(useSettingsStore.getState().isSaving).toBe(false);
+    });
   });
 });

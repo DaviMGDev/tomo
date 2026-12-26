@@ -1,0 +1,115 @@
+/* Tema "gtk" — GNOME / GTK4 (libadwaita) (SPEC §5.17). */
+:root[data-style='gtk'],
+:root[data-style='gtk'][data-color-scheme='light'] {
+  color-scheme: light;
+
+  --tomo-font-sans: 'Adwaita Sans', 'Cantarell', 'Noto Sans', system-ui, sans-serif;
+  --tomo-font-mono: 'Adwaita Mono', 'Source Code Pro', 'Liberation Mono', ui-monospace, monospace;
+
+  --tomo-radius-sm: 6px;
+  --tomo-radius-md: 10px;
+  --tomo-radius-lg: 12px;
+  --tomo-btn-radius: 999px;
+
+  --tomo-accent: #1759ad;
+  --tomo-accent-hover: #12488e;
+  --tomo-accent-soft: #e3eefb;
+  --tomo-on-accent: #ffffff;
+  --tomo-focus-ring: #1759ad;
+
+  --tomo-fg: #2e3436;
+  --tomo-fg-2: #52585c;
+  --tomo-fg-3: #5f6569;
+
+  --tomo-bg-content: #ffffff;
+  --tomo-bg-chrome: #ebebeb;
+  --tomo-bg-surface: #fafafa;
+  --tomo-bg-hover: #dcdcdc;
+  --tomo-bg-overlay: #fafafa;
+  --tomo-backdrop: rgba(0, 0, 0, 0.3);
+
+  --tomo-border: rgba(0, 0, 0, 0.11);
+  --tomo-border-strong: rgba(0, 0, 0, 0.24);
+
+  --tomo-danger: #a51822;
+  --tomo-danger-soft: #f9e6e8;
+  --tomo-warning: #804c00;
+  --tomo-warning-soft: #f9f0de;
+  --tomo-success: #1b734b;
+  --tomo-success-soft: #e2f2ea;
+
+  --tomo-brand-start: #1c71d8;
+  --tomo-brand-end: #1a5fb4;
+
+  --tomo-syn-key: #1759ad;
+  --tomo-syn-string: #1b734b;
+  --tomo-syn-keyword: #6b35a0;
+  --tomo-syn-number: #804c00;
+  --tomo-syn-comment: #5f6569;
+  --tomo-syn-code-bg: #f0f0f0;
+
+  --tomo-shadow-flyout: 0 6px 18px rgba(0, 0, 0, 0.14);
+  --tomo-shadow-dialog: 0 18px 48px rgba(0, 0, 0, 0.22);
+
+  --tomo-scrollbar-thumb: #6f7477;
+  --tomo-scrollbar-track: #ebebeb;
+  scrollbar-color: var(--tomo-scrollbar-thumb) var(--tomo-scrollbar-track);
+  accent-color: var(--tomo-accent);
+}
+
+:root[data-style='gtk'][data-color-scheme='dark'] {
+  color-scheme: dark;
+
+  --tomo-font-sans: 'Adwaita Sans', 'Cantarell', 'Noto Sans', system-ui, sans-serif;
+  --tomo-font-mono: 'Adwaita Mono', 'Source Code Pro', 'Liberation Mono', ui-monospace, monospace;
+
+  --tomo-radius-sm: 6px;
+  --tomo-radius-md: 10px;
+  --tomo-radius-lg: 12px;
+  --tomo-btn-radius: 999px;
+
+  --tomo-accent: #62a0ea;
+  --tomo-accent-hover: #78aeed;
+  --tomo-accent-soft: #1f2d3e;
+  --tomo-on-accent: #0b1020;
+  --tomo-focus-ring: #62a0ea;
+
+  --tomo-fg: #ffffff;
+  --tomo-fg-2: #c6c6c6;
+  --tomo-fg-3: #9e9e9e;
+
+  --tomo-bg-content: #1e1e1e;
+  --tomo-bg-chrome: #242424;
+  --tomo-bg-surface: #282828;
+  --tomo-bg-hover: #353535;
+  --tomo-bg-overlay: #2e2e2e;
+  --tomo-backdrop: rgba(0, 0, 0, 0.56);
+
+  --tomo-border: rgba(255, 255, 255, 0.11);
+  --tomo-border-strong: rgba(255, 255, 255, 0.24);
+
+  --tomo-danger: #ff7b6b;
+  --tomo-danger-soft: #3c2220;
+  --tomo-warning: #f8e45c;
+  --tomo-warning-soft: #383318;
+  --tomo-success: #57e389;
+  --tomo-success-soft: #1c3426;
+
+  --tomo-brand-start: #3584e4;
+  --tomo-brand-end: #1c71d8;
+
+  --tomo-syn-key: #78aeed;
+  --tomo-syn-string: #57e389;
+  --tomo-syn-keyword: #dc8add;
+  --tomo-syn-number: #ffa348;
+  --tomo-syn-comment: #9e9e9e;
+  --tomo-syn-code-bg: #2a2a2a;
+
+  --tomo-shadow-flyout: 0 8px 22px rgba(0, 0, 0, 0.48);
+  --tomo-shadow-dialog: 0 22px 60px rgba(0, 0, 0, 0.62);
+
+  --tomo-scrollbar-thumb: #7b7b7b;
+  --tomo-scrollbar-track: #242424;
+  scrollbar-color: var(--tomo-scrollbar-thumb) var(--tomo-scrollbar-track);
+  accent-color: var(--tomo-accent);
+}

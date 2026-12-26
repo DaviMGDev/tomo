@@ -3,7 +3,9 @@
 package services
 
 import (
+	"github.com/DaviMGDev/tomo/internal/config"
 	"github.com/DaviMGDev/tomo/internal/platform"
+	"github.com/DaviMGDev/tomo/internal/sessions"
 	"github.com/DaviMGDev/tomo/internal/theme"
 )
 
@@ -96,6 +98,8 @@ type BootstrapPayload struct {
 	Version      string            `json:"version"`
 	Runtime      RuntimeMode       `json:"runtime"`
 	Capabilities Capabilities      `json:"capabilities"`
+	Config       config.Config     `json:"config"`
+	Sessions     sessions.Sessions `json:"sessions"`
 	SystemTheme  theme.SystemTheme `json:"systemTheme"`
 	Paths        platform.AppDirs  `json:"paths"`
 	PendingOpens []string          `json:"pendingOpens"`

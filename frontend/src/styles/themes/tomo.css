@@ -1,44 +1,56 @@
-/* Tema padrão "tomo" — claro e escuro (SPEC §5.17).
- * Tokens de texto e estados garantem contraste WCAG AA (>= 4,5:1). */
-:root {
-  color-scheme: light dark;
-}
-
+/* Tema padrão "tomo" — editorial, limpo e equilibrado (SPEC §5.17). */
 :root[data-style='tomo'],
 :root[data-style='tomo'][data-color-scheme='light'] {
   color-scheme: light;
 
+  --tomo-font-sans:
+    ui-sans-serif, system-ui, 'Segoe UI Variable Text', 'Cantarell', 'Noto Sans', sans-serif;
+  --tomo-font-mono: 'JetBrains Mono', 'Cascadia Code', 'Liberation Mono', ui-monospace, monospace;
+
+  --tomo-radius-sm: 6px;
+  --tomo-radius-md: 8px;
+  --tomo-radius-lg: 10px;
+  --tomo-btn-radius: 6px;
+
   --tomo-accent: #2f5fd0;
   --tomo-accent-hover: #254fb3;
-  --tomo-accent-soft: rgba(47, 95, 208, 0.1);
+  --tomo-accent-soft: #e6edfc;
   --tomo-on-accent: #ffffff;
   --tomo-focus-ring: #2f5fd0;
 
   --tomo-fg: #1a1d24;
   --tomo-fg-2: #4b5260;
-  --tomo-fg-3: #646b79;
+  --tomo-fg-3: #5d6473;
 
   --tomo-bg-content: #fcfcfd;
   --tomo-bg-chrome: #f2f4f8;
   --tomo-bg-surface: #ffffff;
-  --tomo-bg-hover: #e9edf5;
+  --tomo-bg-hover: #e7ebf3;
   --tomo-bg-overlay: #ffffff;
+  --tomo-backdrop: rgba(15, 23, 42, 0.28);
 
   --tomo-border: rgba(15, 23, 42, 0.1);
   --tomo-border-strong: rgba(15, 23, 42, 0.24);
 
   --tomo-danger: #a40e26;
-  --tomo-danger-soft: rgba(164, 14, 38, 0.08);
+  --tomo-danger-soft: #f9e6e9;
   --tomo-warning: #7a4f00;
-  --tomo-warning-soft: rgba(122, 79, 0, 0.09);
+  --tomo-warning-soft: #f8f0df;
   --tomo-success: #116329;
-  --tomo-success-soft: rgba(17, 99, 41, 0.09);
+  --tomo-success-soft: #e3f2e8;
 
   --tomo-brand-start: #3b6fe0;
   --tomo-brand-end: #5248c7;
 
-  --tomo-shadow-flyout: 0 8px 24px rgba(15, 23, 42, 0.1);
-  --tomo-shadow-dialog: 0 18px 48px rgba(15, 23, 42, 0.16);
+  --tomo-syn-key: #2f5fd0;
+  --tomo-syn-string: #116329;
+  --tomo-syn-keyword: #6e36b8;
+  --tomo-syn-number: #8a4b00;
+  --tomo-syn-comment: #5d6473;
+  --tomo-syn-code-bg: #eef1f6;
+
+  --tomo-shadow-flyout: 0 8px 24px rgba(15, 23, 42, 0.11);
+  --tomo-shadow-dialog: 0 18px 48px rgba(15, 23, 42, 0.18);
 
   --tomo-scrollbar-thumb: #6e7787;
   --tomo-scrollbar-track: #f2f4f8;
@@ -49,9 +61,18 @@
 :root[data-style='tomo'][data-color-scheme='dark'] {
   color-scheme: dark;
 
+  --tomo-font-sans:
+    ui-sans-serif, system-ui, 'Segoe UI Variable Text', 'Cantarell', 'Noto Sans', sans-serif;
+  --tomo-font-mono: 'JetBrains Mono', 'Cascadia Code', 'Liberation Mono', ui-monospace, monospace;
+
+  --tomo-radius-sm: 6px;
+  --tomo-radius-md: 8px;
+  --tomo-radius-lg: 10px;
+  --tomo-btn-radius: 6px;
+
   --tomo-accent: #7aa2f7;
   --tomo-accent-hover: #91b4ff;
-  --tomo-accent-soft: rgba(122, 162, 247, 0.16);
+  --tomo-accent-soft: #222c42;
   --tomo-on-accent: #0b1020;
   --tomo-focus-ring: #7aa2f7;
 
@@ -64,22 +85,30 @@
   --tomo-bg-surface: #1b202b;
   --tomo-bg-hover: #252b39;
   --tomo-bg-overlay: #1f2430;
+  --tomo-backdrop: rgba(0, 0, 0, 0.52);
 
   --tomo-border: rgba(255, 255, 255, 0.1);
   --tomo-border-strong: rgba(255, 255, 255, 0.24);
 
   --tomo-danger: #f7768e;
-  --tomo-danger-soft: rgba(247, 118, 142, 0.14);
+  --tomo-danger-soft: #38222a;
   --tomo-warning: #e0af68;
-  --tomo-warning-soft: rgba(224, 175, 104, 0.14);
+  --tomo-warning-soft: #332b1e;
   --tomo-success: #9ece6a;
-  --tomo-success-soft: rgba(158, 206, 106, 0.14);
+  --tomo-success-soft: #232f21;
 
   --tomo-brand-start: #5b8af0;
   --tomo-brand-end: #7b6ef6;
 
-  --tomo-shadow-flyout: 0 10px 28px rgba(0, 0, 0, 0.4);
-  --tomo-shadow-dialog: 0 20px 56px rgba(0, 0, 0, 0.55);
+  --tomo-syn-key: #7aa2f7;
+  --tomo-syn-string: #9ece6a;
+  --tomo-syn-keyword: #bb9af7;
+  --tomo-syn-number: #ff9e64;
+  --tomo-syn-comment: #8f96a6;
+  --tomo-syn-code-bg: #1e2330;
+
+  --tomo-shadow-flyout: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --tomo-shadow-dialog: 0 20px 56px rgba(0, 0, 0, 0.58);
 
   --tomo-scrollbar-thumb: #6b7589;
   --tomo-scrollbar-track: #191d27;
@@ -87,13 +116,14 @@
   accent-color: var(--tomo-accent);
 }
 
+/* Fallback inicial antes da hidratação JS para evitar flash claro em SO escuro. */
 @media (prefers-color-scheme: dark) {
   :root[data-style='tomo']:not([data-color-scheme='light']) {
     color-scheme: dark;
 
     --tomo-accent: #7aa2f7;
     --tomo-accent-hover: #91b4ff;
-    --tomo-accent-soft: rgba(122, 162, 247, 0.16);
+    --tomo-accent-soft: #222c42;
     --tomo-on-accent: #0b1020;
     --tomo-focus-ring: #7aa2f7;
 
@@ -106,22 +136,30 @@
     --tomo-bg-surface: #1b202b;
     --tomo-bg-hover: #252b39;
     --tomo-bg-overlay: #1f2430;
+    --tomo-backdrop: rgba(0, 0, 0, 0.52);
 
     --tomo-border: rgba(255, 255, 255, 0.1);
     --tomo-border-strong: rgba(255, 255, 255, 0.24);
 
     --tomo-danger: #f7768e;
-    --tomo-danger-soft: rgba(247, 118, 142, 0.14);
+    --tomo-danger-soft: #38222a;
     --tomo-warning: #e0af68;
-    --tomo-warning-soft: rgba(224, 175, 104, 0.14);
+    --tomo-warning-soft: #332b1e;
     --tomo-success: #9ece6a;
-    --tomo-success-soft: rgba(158, 206, 106, 0.14);
+    --tomo-success-soft: #232f21;
 
     --tomo-brand-start: #5b8af0;
     --tomo-brand-end: #7b6ef6;
 
-    --tomo-shadow-flyout: 0 10px 28px rgba(0, 0, 0, 0.4);
-    --tomo-shadow-dialog: 0 20px 56px rgba(0, 0, 0, 0.55);
+    --tomo-syn-key: #7aa2f7;
+    --tomo-syn-string: #9ece6a;
+    --tomo-syn-keyword: #bb9af7;
+    --tomo-syn-number: #ff9e64;
+    --tomo-syn-comment: #8f96a6;
+    --tomo-syn-code-bg: #1e2330;
+
+    --tomo-shadow-flyout: 0 10px 28px rgba(0, 0, 0, 0.42);
+    --tomo-shadow-dialog: 0 20px 56px rgba(0, 0, 0, 0.58);
 
     --tomo-scrollbar-thumb: #6b7589;
     --tomo-scrollbar-track: #191d27;

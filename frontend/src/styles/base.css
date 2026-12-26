@@ -46,9 +46,18 @@ body {
   font-weight: 600;
 }
 
-:where(button, a, [tabindex]):focus-visible {
+:where(
+  button,
+  a,
+  [tabindex],
+  [role='slider'],
+  [role='switch'],
+  [role='radio'],
+  [role='tab']
+):focus-visible {
   outline: var(--tomo-focus-width) solid var(--tomo-focus-ring);
   outline-offset: var(--tomo-focus-offset);
+  box-shadow: 0 0 0 1px var(--tomo-bg-content);
 }
 
 .tomo-shell {
@@ -120,12 +129,14 @@ body {
   min-inline-size: var(--tomo-height-control);
   padding: 0 var(--tomo-space-3);
   border: 1px solid var(--tomo-border-strong);
-  border-radius: var(--tomo-radius-sm);
+  border-radius: var(--tomo-btn-radius);
   background-color: var(--tomo-bg-surface);
   color: var(--tomo-fg);
   font-family: inherit;
   font-size: var(--tomo-text-body);
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition:
     background-color var(--tomo-duration-fast) var(--tomo-ease-out),
@@ -455,36 +466,5 @@ body {
   .tomo-dl-row {
     grid-template-columns: 1fr;
     gap: 2px;
-  }
-}
-
-/* Fallbacks semânticos para High Contrast / Forced Colors Mode (carregado após temas). */
-@media (forced-colors: active) {
-  :root,
-  :root[data-style],
-  :root[data-style][data-color-scheme] {
-    --tomo-bg-content: Canvas;
-    --tomo-bg-chrome: Canvas;
-    --tomo-bg-surface: Canvas;
-    --tomo-bg-hover: Highlight;
-    --tomo-bg-overlay: Canvas;
-    --tomo-fg: CanvasText;
-    --tomo-fg-2: CanvasText;
-    --tomo-fg-3: GrayText;
-    --tomo-accent: Highlight;
-    --tomo-accent-hover: Highlight;
-    --tomo-accent-soft: Canvas;
-    --tomo-on-accent: HighlightText;
-    --tomo-border: ButtonBorder;
-    --tomo-border-strong: ButtonBorder;
-    --tomo-danger: CanvasText;
-    --tomo-danger-soft: Canvas;
-    --tomo-warning: CanvasText;
-    --tomo-warning-soft: Canvas;
-    --tomo-success: CanvasText;
-    --tomo-success-soft: Canvas;
-    --tomo-focus-ring: Highlight;
-    --tomo-shadow-flyout: none;
-    --tomo-shadow-dialog: none;
   }
 }

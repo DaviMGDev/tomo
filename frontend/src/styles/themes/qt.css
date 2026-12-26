@@ -1,0 +1,115 @@
+/* Tema "qt" — KDE Plasma / Qt (Breeze) (SPEC §5.17). */
+:root[data-style='qt'],
+:root[data-style='qt'][data-color-scheme='light'] {
+  color-scheme: light;
+
+  --tomo-font-sans: 'Noto Sans', 'Liberation Sans', system-ui, sans-serif;
+  --tomo-font-mono: 'Hack', 'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace;
+
+  --tomo-radius-sm: 3px;
+  --tomo-radius-md: 4px;
+  --tomo-radius-lg: 5px;
+  --tomo-btn-radius: 3px;
+
+  --tomo-accent: #1162a3;
+  --tomo-accent-hover: #0d4f85;
+  --tomo-accent-soft: #e0f0fb;
+  --tomo-on-accent: #ffffff;
+  --tomo-focus-ring: #1162a3;
+
+  --tomo-fg: #232629;
+  --tomo-fg-2: #4b5056;
+  --tomo-fg-3: #62686f;
+
+  --tomo-bg-content: #ffffff;
+  --tomo-bg-chrome: #eff0f1;
+  --tomo-bg-surface: #fcfcfc;
+  --tomo-bg-hover: #dfe3e6;
+  --tomo-bg-overlay: #fcfcfc;
+  --tomo-backdrop: rgba(27, 30, 32, 0.34);
+
+  --tomo-border: #c9cdd1;
+  --tomo-border-strong: #9fa5ab;
+
+  --tomo-danger: #a8202f;
+  --tomo-danger-soft: #fae7e9;
+  --tomo-warning: #804f00;
+  --tomo-warning-soft: #f9f0de;
+  --tomo-success: #167340;
+  --tomo-success-soft: #e2f2e9;
+
+  --tomo-brand-start: #1d99f3;
+  --tomo-brand-end: #146eb4;
+
+  --tomo-syn-key: #1162a3;
+  --tomo-syn-string: #167340;
+  --tomo-syn-keyword: #6a2f9e;
+  --tomo-syn-number: #804f00;
+  --tomo-syn-comment: #62686f;
+  --tomo-syn-code-bg: #eff0f1;
+
+  --tomo-shadow-flyout: 0 6px 16px rgba(27, 30, 32, 0.16);
+  --tomo-shadow-dialog: 0 16px 40px rgba(27, 30, 32, 0.24);
+
+  --tomo-scrollbar-thumb: #6c7278;
+  --tomo-scrollbar-track: #eff0f1;
+  scrollbar-color: var(--tomo-scrollbar-thumb) var(--tomo-scrollbar-track);
+  accent-color: var(--tomo-accent);
+}
+
+:root[data-style='qt'][data-color-scheme='dark'] {
+  color-scheme: dark;
+
+  --tomo-font-sans: 'Noto Sans', 'Liberation Sans', system-ui, sans-serif;
+  --tomo-font-mono: 'Hack', 'Noto Sans Mono', 'Liberation Mono', ui-monospace, monospace;
+
+  --tomo-radius-sm: 3px;
+  --tomo-radius-md: 4px;
+  --tomo-radius-lg: 5px;
+  --tomo-btn-radius: 3px;
+
+  --tomo-accent: #3daee9;
+  --tomo-accent-hover: #5cc0f2;
+  --tomo-accent-soft: #1b3140;
+  --tomo-on-accent: #0d1b24;
+  --tomo-focus-ring: #3daee9;
+
+  --tomo-fg: #eff0f1;
+  --tomo-fg-2: #bdc3c7;
+  --tomo-fg-3: #959fa6;
+
+  --tomo-bg-content: #1b1e20;
+  --tomo-bg-chrome: #232629;
+  --tomo-bg-surface: #272b2f;
+  --tomo-bg-hover: #31363b;
+  --tomo-bg-overlay: #292c30;
+  --tomo-backdrop: rgba(0, 0, 0, 0.56);
+
+  --tomo-border: #3c4045;
+  --tomo-border-strong: #5c6269;
+
+  --tomo-danger: #f06e7a;
+  --tomo-danger-soft: #3a2326;
+  --tomo-warning: #fdbc4b;
+  --tomo-warning-soft: #382e1b;
+  --tomo-success: #45c77c;
+  --tomo-success-soft: #1d3326;
+
+  --tomo-brand-start: #3daee9;
+  --tomo-brand-end: #1d99f3;
+
+  --tomo-syn-key: #3daee9;
+  --tomo-syn-string: #45c77c;
+  --tomo-syn-keyword: #c28cf0;
+  --tomo-syn-number: #fdbc4b;
+  --tomo-syn-comment: #959fa6;
+  --tomo-syn-code-bg: #272b2f;
+
+  --tomo-shadow-flyout: 0 8px 20px rgba(0, 0, 0, 0.48);
+  --tomo-shadow-dialog: 0 18px 48px rgba(0, 0, 0, 0.62);
+
+  --tomo-scrollbar-thumb: #767f86;
+  --tomo-scrollbar-track: #232629;
+  scrollbar-color: var(--tomo-scrollbar-thumb) var(--tomo-scrollbar-track);
+  accent-color: var(--tomo-accent);
+}
