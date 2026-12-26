@@ -1,0 +1,115 @@
+/* Tema "fluent" — Windows 11 / Fluent 2 (SPEC §5.17, referência prototipo.html). */
+:root[data-style='fluent'],
+:root[data-style='fluent'][data-color-scheme='light'] {
+  color-scheme: light;
+
+  --tomo-font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --tomo-font-mono: 'Cascadia Code', 'Cascadia Mono', Consolas, ui-monospace, monospace;
+
+  --tomo-radius-sm: 4px;
+  --tomo-radius-md: 8px;
+  --tomo-radius-lg: 8px;
+  --tomo-btn-radius: 4px;
+
+  --tomo-accent: #005fb8;
+  --tomo-accent-hover: #004e96;
+  --tomo-accent-soft: #e6f0fa;
+  --tomo-on-accent: #ffffff;
+  --tomo-focus-ring: #005fb8;
+
+  --tomo-fg: #1b1b1f;
+  --tomo-fg-2: #4c4c54;
+  --tomo-fg-3: #62626b;
+
+  --tomo-bg-content: #ffffff;
+  --tomo-bg-chrome: #f3f3f3;
+  --tomo-bg-surface: #fbfbfb;
+  --tomo-bg-hover: #e8e8ea;
+  --tomo-bg-overlay: #fcfcfd;
+  --tomo-backdrop: rgba(0, 0, 0, 0.28);
+
+  --tomo-border: rgba(0, 0, 0, 0.08);
+  --tomo-border-strong: rgba(0, 0, 0, 0.22);
+
+  --tomo-danger: #a82012;
+  --tomo-danger-soft: #fdebe9;
+  --tomo-warning: #7d4a00;
+  --tomo-warning-soft: #fcf1dd;
+  --tomo-success: #0f680f;
+  --tomo-success-soft: #e4f3e4;
+
+  --tomo-brand-start: #0067c0;
+  --tomo-brand-end: #004e96;
+
+  --tomo-syn-key: #005fb8;
+  --tomo-syn-string: #0f680f;
+  --tomo-syn-keyword: #6b2fb3;
+  --tomo-syn-number: #8b4500;
+  --tomo-syn-comment: #62626b;
+  --tomo-syn-code-bg: #f3f3f5;
+
+  --tomo-shadow-flyout: 0 8px 20px rgba(0, 0, 0, 0.14);
+  --tomo-shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.22);
+
+  --tomo-scrollbar-thumb: #707078;
+  --tomo-scrollbar-track: #f3f3f3;
+  scrollbar-color: var(--tomo-scrollbar-thumb) var(--tomo-scrollbar-track);
+  accent-color: var(--tomo-accent);
+}
+
+:root[data-style='fluent'][data-color-scheme='dark'] {
+  color-scheme: dark;
+
+  --tomo-font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --tomo-font-mono: 'Cascadia Code', 'Cascadia Mono', Consolas, ui-monospace, monospace;
+
+  --tomo-radius-sm: 4px;
+  --tomo-radius-md: 8px;
+  --tomo-radius-lg: 8px;
+  --tomo-btn-radius: 4px;
+
+  --tomo-accent: #60cdff;
+  --tomo-accent-hover: #7ad5ff;
+  --tomo-accent-soft: #1d313d;
+  --tomo-on-accent: #00131c;
+  --tomo-focus-ring: #60cdff;
+
+  --tomo-fg: #ffffff;
+  --tomo-fg-2: #c5c5cc;
+  --tomo-fg-3: #9b9ba4;
+
+  --tomo-bg-content: #1b1b1f;
+  --tomo-bg-chrome: #202024;
+  --tomo-bg-surface: #252529;
+  --tomo-bg-hover: #2f2f35;
+  --tomo-bg-overlay: #28282e;
+  --tomo-backdrop: rgba(0, 0, 0, 0.56);
+
+  --tomo-border: rgba(255, 255, 255, 0.09);
+  --tomo-border-strong: rgba(255, 255, 255, 0.22);
+
+  --tomo-danger: #ff99a4;
+  --tomo-danger-soft: #3d2125;
+  --tomo-warning: #fce100;
+  --tomo-warning-soft: #383318;
+  --tomo-success: #6ccb5f;
+  --tomo-success-soft: #1d331d;
+
+  --tomo-brand-start: #0078d4;
+  --tomo-brand-end: #2b88d8;
+
+  --tomo-syn-key: #60cdff;
+  --tomo-syn-string: #6ccb5f;
+  --tomo-syn-keyword: #c598ff;
+  --tomo-syn-number: #ffc06c;
+  --tomo-syn-comment: #9b9ba4;
+  --tomo-syn-code-bg: #26262c;
+
+  --tomo-shadow-flyout: 0 10px 26px rgba(0, 0, 0, 0.48);
+  --tomo-shadow-dialog: 0 28px 72px rgba(0, 0, 0, 0.64);
+
+  --tomo-scrollbar-thumb: #767680;
+  --tomo-scrollbar-track: #202024;
+  scrollbar-color: var(--tomo-scrollbar-thumb) var(--tomo-scrollbar-track);
+  accent-color: var(--tomo-accent);
+}

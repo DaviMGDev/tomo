@@ -2,9 +2,10 @@ package platform
 
 import (
 	"errors"
+	"net/mail"
 	"net/url"
-	"os/exec"
-	"runtime"
+	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -24,12 +25,17 @@ func ValidateExternalURL(raw string) (*url.URL, error) {
 	scheme := strings.ToLower(parsed.Scheme)
 	switch scheme {
 	case "http", "https":
-		if parsed.Host == "" {
+		if parsed.Host == "" || strings.ContainsRune(parsed.Host, '\\') {
 			return nil, ErrDisallowedURL
 		}
 		return parsed, nil
 	case "mailto":
-		if parsed.Opaque == "" {
+		addrPart := parsed.Opaque
+		if addrPart == "" || strings.ContainsAny(addrPart, "\\/") {
+			return nil, ErrDisallowedURL
+		}
+		addrOnly, _, _ := strings.Cut(addrPart, "?")
+		if _, err := mail.ParseAddress(addrOnly); err != nil {
 			return nil, ErrDisallowedURL
 		}
 		return parsed, nil
@@ -44,21 +50,25 @@ func OpenBrowser(rawURL string) error {
 	if err != nil {
 		return err
 	}
-	target := parsed.String()
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", target)
-	case "darwin":
-		cmd = exec.Command("open", target)
-	default:
-		cmd = exec.Command("xdg-open", target)
+	return openURL(parsed.String())
+}
+
+// OpenFolderInFileManager opens an existing absolute local directory in the OS file manager without a shell.
+func OpenFolderInFileManager(absDir string) error {
+	trimmed := strings.TrimSpace(absDir)
+	if trimmed == "" || strings.ContainsAny(trimmed, "\x00\r\n") {
+		return errors.New("invalid directory path")
 	}
-	if err := cmd.Start(); err != nil {
+	cleaned := filepath.Clean(trimmed)
+	if !filepath.IsAbs(cleaned) {
+		return errors.New("directory path must be absolute")
+	}
+	info, err := os.Stat(cleaned)
+	if err != nil {
 		return err
 	}
-	go func() {
-		_ = cmd.Wait()
-	}()
-	return nil
+	if !info.IsDir() {
+		return errors.New("path is not a directory")
+	}
+	return openDir(cleaned)
 }

@@ -3,7 +3,10 @@ import type {
   BackendTransport,
   BootstrapPayload,
   BuildInfo,
+  Config,
+  ConfigPatch,
   Result,
+  Sessions,
   SystemTheme,
 } from './transport';
 
@@ -35,5 +38,37 @@ export const api = {
   },
   getBuildInfo(): Promise<Result<BuildInfo>> {
     return getTransport().invoke<BuildInfo>('AppService', 'GetBuildInfo');
+  },
+  openAppDataFolder(): Promise<Result<Record<string, never>>> {
+    return getTransport().invoke<Record<string, never>>('AppService', 'OpenAppDataFolder');
+  },
+  openLogsFolder(): Promise<Result<Record<string, never>>> {
+    return getTransport().invoke<Record<string, never>>('AppService', 'OpenLogsFolder');
+  },
+  openExternal(url: string): Promise<Result<Record<string, never>>> {
+    return getTransport().invoke<Record<string, never>>('AppService', 'OpenExternal', { url });
+  },
+  getConfig(): Promise<Result<Config>> {
+    return getTransport().invoke<Config>('ConfigService', 'GetConfig');
+  },
+  updateConfig(patch: ConfigPatch): Promise<Result<Config>> {
+    return getTransport().invoke<Config>(
+      'ConfigService',
+      'UpdateConfig',
+      patch as Record<string, unknown>,
+    );
+  },
+  resetConfig(): Promise<Result<Config>> {
+    return getTransport().invoke<Config>('ConfigService', 'ResetConfig');
+  },
+  loadSessions(): Promise<Result<Sessions>> {
+    return getTransport().invoke<Sessions>('SessionService', 'LoadSessions');
+  },
+  saveSessions(state: Sessions): Promise<Result<Sessions>> {
+    return getTransport().invoke<Sessions>(
+      'SessionService',
+      'SaveSessions',
+      state as unknown as Record<string, unknown>,
+    );
   },
 };

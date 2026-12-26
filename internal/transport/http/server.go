@@ -21,19 +21,23 @@ import (
 
 // Options configures the local loopback HTTP/SSE server.
 type Options struct {
-	Host         string // must be empty or "127.0.0.1"
-	Port         int    // 0 picks an ephemeral free port
-	AppService   *services.AppService
-	EventBus     *services.EventBus
-	RootProvider security.ActiveRootProvider
-	StaticFS     fs.FS
-	Logger       *slog.Logger
+	Host           string // must be empty or "127.0.0.1"
+	Port           int    // 0 picks an ephemeral free port
+	AppService     *services.AppService
+	ConfigService  *services.ConfigService
+	SessionService *services.SessionService
+	EventBus       *services.EventBus
+	RootProvider   security.ActiveRootProvider
+	StaticFS       fs.FS
+	Logger         *slog.Logger
 }
 
 // Server serves Tomo's RPC, SSE, asset handler, and optional embedded frontend strictly on 127.0.0.1.
 type Server struct {
 	opts         Options
 	app          *services.AppService
+	config       *services.ConfigService
+	sessions     *services.SessionService
 	bus          *services.EventBus
 	assetHandler http.Handler
 	logger       *slog.Logger
@@ -77,6 +81,8 @@ func NewServer(opts Options) (*Server, error) {
 	s := &Server{
 		opts:         opts,
 		app:          opts.AppService,
+		config:       opts.ConfigService,
+		sessions:     opts.SessionService,
 		bus:          opts.EventBus,
 		assetHandler: security.NewAssetHandler(opts.RootProvider),
 		logger:       opts.Logger,

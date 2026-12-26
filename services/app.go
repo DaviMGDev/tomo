@@ -2,25 +2,30 @@ package services
 
 import (
 	"log/slog"
+	"os"
 	"runtime"
 	"sync"
 
 	"github.com/DaviMGDev/tomo/internal/brand"
+	"github.com/DaviMGDev/tomo/internal/config"
 	"github.com/DaviMGDev/tomo/internal/platform"
+	"github.com/DaviMGDev/tomo/internal/sessions"
 	"github.com/DaviMGDev/tomo/internal/theme"
 )
 
 // AppOptions configures AppService without coupling it to any transport.
 type AppOptions struct {
-	Version      string
-	Commit       string
-	BuildDate    string
-	RuntimeMode  RuntimeMode
-	Capabilities Capabilities
-	Dirs         platform.AppDirs
-	PendingOpens []string
-	Logger       *slog.Logger
-	ThemeDetect  func() theme.SystemTheme
+	Version        string
+	Commit         string
+	BuildDate      string
+	RuntimeMode    RuntimeMode
+	Capabilities   Capabilities
+	Dirs           platform.AppDirs
+	PendingOpens   []string
+	Logger         *slog.Logger
+	ThemeDetect    func() theme.SystemTheme
+	ConfigService  *ConfigService
+	SessionService *SessionService
 }
 
 // AppService exposes core application lifecycle, build info, and system theme detection.
@@ -71,6 +76,19 @@ func (s *AppService) Bootstrap() Result[BootstrapPayload] {
 	sysTheme := s.detectTheme()
 	build := s.buildInfo()
 
+	cfg := config.Default()
+	if s.opts.ConfigService != nil {
+		if res := s.opts.ConfigService.GetConfig(); res.OK {
+			cfg = res.Value
+		}
+	}
+	sess := sessions.Default()
+	if s.opts.SessionService != nil {
+		if res := s.opts.SessionService.LoadSessions(); res.OK {
+			sess = res.Value
+		}
+	}
+
 	s.mu.RLock()
 	pending := make([]string, len(s.pendingOpens))
 	copy(pending, s.pendingOpens)
@@ -80,6 +98,8 @@ func (s *AppService) Bootstrap() Result[BootstrapPayload] {
 		Version:      build.Version,
 		Runtime:      s.opts.RuntimeMode,
 		Capabilities: s.opts.Capabilities,
+		Config:       cfg,
+		Sessions:     sess,
 		SystemTheme:  sysTheme,
 		Paths:        s.opts.Dirs,
 		PendingOpens: pending,
@@ -114,6 +134,50 @@ func (s *AppService) GetSystemTheme() Result[theme.SystemTheme] {
 // GetBuildInfo returns version, build metadata, and runtime mode.
 func (s *AppService) GetBuildInfo() Result[BuildInfo] {
 	return OKResult(s.buildInfo())
+}
+
+// OpenAppDataFolder opens <appDataDir> in the OS file manager without invoking a shell.
+func (s *AppService) OpenAppDataFolder() Result[struct{}] {
+	if s.opts.Dirs.DataDir == "" {
+		return ErrResult[struct{}](ErrIO, "Diretório de dados indisponível.")
+	}
+	if err := os.MkdirAll(s.opts.Dirs.DataDir, 0o700); err != nil {
+		s.logger.Warn("failed to create app data folder", "component", "app", "err", err)
+		return ErrResult[struct{}](ErrIO, "Não foi possível preparar a pasta de dados.")
+	}
+	if err := platform.OpenFolderInFileManager(s.opts.Dirs.DataDir); err != nil {
+		s.logger.Warn("failed to open app data folder", "component", "app", "err", err)
+		return ErrResult[struct{}](ErrIO, "Não foi possível abrir a pasta de dados.")
+	}
+	return OKResult(struct{}{})
+}
+
+// OpenLogsFolder opens <appDataDir>/logs in the OS file manager without invoking a shell.
+func (s *AppService) OpenLogsFolder() Result[struct{}] {
+	if s.opts.Dirs.LogsDir == "" {
+		return ErrResult[struct{}](ErrIO, "Diretório de logs indisponível.")
+	}
+	if err := os.MkdirAll(s.opts.Dirs.LogsDir, 0o700); err != nil {
+		s.logger.Warn("failed to create logs folder", "component", "app", "err", err)
+		return ErrResult[struct{}](ErrIO, "Não foi possível preparar a pasta de logs.")
+	}
+	if err := platform.OpenFolderInFileManager(s.opts.Dirs.LogsDir); err != nil {
+		s.logger.Warn("failed to open logs folder", "component", "app", "err", err)
+		return ErrResult[struct{}](ErrIO, "Não foi possível abrir a pasta de logs.")
+	}
+	return OKResult(struct{}{})
+}
+
+// OpenExternal opens an allowlisted http/https/mailto URL in the system default browser.
+func (s *AppService) OpenExternal(rawURL string) Result[struct{}] {
+	if _, err := platform.ValidateExternalURL(rawURL); err != nil {
+		return ErrResult[struct{}](ErrInvalidArgs, "URL externa não permitida.")
+	}
+	if err := platform.OpenBrowser(rawURL); err != nil {
+		s.logger.Warn("failed to open external url", "component", "app", "err", err)
+		return ErrResult[struct{}](ErrIO, "Não foi possível abrir o link externo.")
+	}
+	return OKResult(struct{}{})
 }
 
 func (s *AppService) buildInfo() BuildInfo {

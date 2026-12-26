@@ -15,7 +15,9 @@ import (
 	"github.com/DaviMGDev/tomo/frontend"
 	"github.com/DaviMGDev/tomo/internal/brand"
 	"github.com/DaviMGDev/tomo/internal/cli"
+	"github.com/DaviMGDev/tomo/internal/config"
 	"github.com/DaviMGDev/tomo/internal/platform"
+	"github.com/DaviMGDev/tomo/internal/sessions"
 	httptransport "github.com/DaviMGDev/tomo/internal/transport/http"
 	"github.com/DaviMGDev/tomo/services"
 )
@@ -53,16 +55,25 @@ func run(args []string) int {
 		return 1
 	}
 
+	cfgStore := config.NewStore(dirs.DataDir, logger)
+	cfgStore.Load()
+	sessStore := sessions.NewStore(dirs.DataDir, logger)
+	sessStore.Load()
+
 	bus := services.NewEventBus()
+	cfgSvc := services.NewConfigService(cfgStore, logger)
+	sessSvc := services.NewSessionService(sessStore, logger)
 	appSvc := services.NewAppService(services.AppOptions{
-		Version:      version,
-		Commit:       commit,
-		BuildDate:    buildDate,
-		RuntimeMode:  services.RuntimeWeb,
-		Capabilities: services.Capabilities{},
-		Dirs:         dirs,
-		PendingOpens: cfg.Paths,
-		Logger:       logger,
+		Version:        version,
+		Commit:         commit,
+		BuildDate:      buildDate,
+		RuntimeMode:    services.RuntimeWeb,
+		Capabilities:   services.Capabilities{},
+		Dirs:           dirs,
+		PendingOpens:   cfg.Paths,
+		Logger:         logger,
+		ConfigService:  cfgSvc,
+		SessionService: sessSvc,
 	})
 
 	var execDefaultDir string
@@ -71,12 +82,14 @@ func run(args []string) int {
 	}
 	staticFS := resolveStaticFS(frontend.DistFS(), os.Getenv("TOMO_STATIC_DIR"), execDefaultDir, logger)
 	srv, err := httptransport.NewServer(httptransport.Options{
-		Host:       "127.0.0.1",
-		Port:       cfg.Port,
-		AppService: appSvc,
-		EventBus:   bus,
-		StaticFS:   staticFS,
-		Logger:     logger,
+		Host:           "127.0.0.1",
+		Port:           cfg.Port,
+		AppService:     appSvc,
+		ConfigService:  cfgSvc,
+		SessionService: sessSvc,
+		EventBus:       bus,
+		StaticFS:       staticFS,
+		Logger:         logger,
 	})
 	if err != nil {
 		logger.Error("failed to initialize local server", "component", "boot", "err", err)
