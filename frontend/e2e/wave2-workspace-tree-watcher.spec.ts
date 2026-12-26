@@ -141,11 +141,16 @@ test.describe('Wave 2 — Pasta/Arquivo, PathGuard, Árvore, Lixeira, Watcher e 
       await page.goto(srv.authUrl, { waitUntil: 'domcontentloaded' });
       await expect(page.getByTestId('welcome-view')).toBeVisible();
 
+      const navigatePickerTo = async (targetDir: string) => {
+        await expect(page.getByTestId('folder-picker-dialog')).toBeVisible();
+        await expect(page.getByTestId('picker-go-btn')).toBeEnabled();
+        await page.getByTestId('picker-path-input').fill(targetDir);
+        await page.getByTestId('picker-go-btn').click();
+      };
+
       // 01: FolderPickerDialog em modo pasta
       await page.getByTestId('welcome-open-folder').click();
-      await expect(page.getByTestId('folder-picker-dialog')).toBeVisible();
-      await page.getByTestId('picker-path-input').fill(fixtureRoot);
-      await page.getByTestId('picker-go-btn').click();
+      await navigatePickerTo(fixtureRoot);
       await expect(page.getByTestId('picker-entry-Projetos')).toBeVisible();
       await snap(page, 'wave2', '01_folder_picker_dialog.png', { blur: false });
 
@@ -153,17 +158,15 @@ test.describe('Wave 2 — Pasta/Arquivo, PathGuard, Árvore, Lixeira, Watcher e 
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('folder-picker-dialog')).toBeHidden();
       await page.getByTestId('welcome-open-file').click();
-      await expect(page.getByTestId('folder-picker-dialog')).toBeVisible();
-      await page.getByTestId('picker-path-input').fill(fixtureRoot);
-      await page.getByTestId('picker-go-btn').click();
+      await navigatePickerTo(fixtureRoot);
       await page.getByTestId('picker-entry-Alpha.md').click();
       await snap(page, 'wave2', '02_file_picker_dialog.png', { blur: false });
 
       // Abre a pasta principal pelo picker
       await page.keyboard.press('Escape');
+      await expect(page.getByTestId('folder-picker-dialog')).toBeHidden();
       await page.getByTestId('welcome-open-folder').click();
-      await page.getByTestId('picker-path-input').fill(fixtureRoot);
-      await page.getByTestId('picker-go-btn').click();
+      await navigatePickerTo(fixtureRoot);
       await expect(page.getByTestId('picker-entry-Alpha.md')).toBeVisible();
       await page.getByTestId('picker-confirm-btn').click();
 
@@ -181,8 +184,7 @@ test.describe('Wave 2 — Pasta/Arquivo, PathGuard, Árvore, Lixeira, Watcher e 
       // 04: Pasta vazia amigável
       await page.getByTestId('app-menu-trigger').click();
       await page.getByTestId('menu-open-folder').click();
-      await page.getByTestId('picker-path-input').fill(emptyRoot);
-      await page.getByTestId('picker-go-btn').click();
+      await navigatePickerTo(emptyRoot);
       await page.getByTestId('picker-confirm-btn').click();
       await expect(page.getByTestId('tree-empty-folder')).toBeVisible();
       await snap(page, 'wave2', '04_tree_empty_folder.png');
@@ -190,8 +192,7 @@ test.describe('Wave 2 — Pasta/Arquivo, PathGuard, Árvore, Lixeira, Watcher e 
       // Volta para a pasta principal
       await page.getByTestId('app-menu-trigger').click();
       await page.getByTestId('menu-open-folder').click();
-      await page.getByTestId('picker-path-input').fill(fixtureRoot);
-      await page.getByTestId('picker-go-btn').click();
+      await navigatePickerTo(fixtureRoot);
       await page.getByTestId('picker-confirm-btn').click();
       await expect(page.getByTestId('tree-item-Beta.md')).toBeVisible();
       await page.getByTestId('tree-item-Projetos').click();

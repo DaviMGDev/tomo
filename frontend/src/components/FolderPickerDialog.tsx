@@ -66,17 +66,27 @@ export function FolderPickerDialog() {
     };
   }, [mode]);
 
+  const handleClose = useCallback(() => {
+    browseSeqRef.current += 1;
+    setListing(null);
+    setPathInput('');
+    setSelectedFile(null);
+    setLoading(false);
+    setError(null);
+    close();
+  }, [close]);
+
   const handleConfirm = async () => {
     if (!mode) return;
     if (mode === 'folder') {
       const target = (pathInput.trim() || listing?.currentAbs || '').trim();
       if (!target) return;
-      close();
+      handleClose();
       await openFolderPath(target);
       return;
     }
     if (selectedFile) {
-      close();
+      handleClose();
       await openSingleFile(selectedFile);
     }
   };
@@ -93,15 +103,16 @@ export function FolderPickerDialog() {
 
   const handleEntryDoubleClick = (entry: BrowseEntry) => {
     if (!entry.isDir && mode === 'file') {
-      close();
+      handleClose();
       void openSingleFile(entry.absPath);
     }
   };
 
   const isFolderMode = mode === 'folder';
+  const isInitialLoading = mode !== null && listing === null && !error;
 
   return (
-    <Dialog.Root open={mode !== null} onOpenChange={(open) => !open && close()}>
+    <Dialog.Root open={mode !== null} onOpenChange={(open) => !open && handleClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="tomo-dialog-overlay" />
         <Dialog.Content
@@ -153,6 +164,7 @@ export function FolderPickerDialog() {
               className="tomo-picker-path-form"
               onSubmit={(e) => {
                 e.preventDefault();
+                if (loading || isInitialLoading) return;
                 void browse(pathInput.trim());
               }}
             >
@@ -165,7 +177,12 @@ export function FolderPickerDialog() {
                 data-testid="picker-path-input"
                 onChange={(e) => setPathInput(e.target.value)}
               />
-              <button type="submit" className="tomo-button" data-testid="picker-go-btn">
+              <button
+                type="submit"
+                className="tomo-button"
+                data-testid="picker-go-btn"
+                disabled={loading || isInitialLoading}
+              >
                 {ptBR.picker.go}
               </button>
             </form>

@@ -279,7 +279,13 @@ func PlanOpenWithEnv(paths []string, cwd, goos, homeDir string, caseSensitive bo
 		if resolved, symErr := filepath.EvalSymlinks(parent); symErr == nil {
 			realParent = filepath.Clean(resolved)
 		}
-		unsafe := IsUnsafeParent(realParent, goos, homeDir)
+		realHome := homeDir
+		if homeDir != "" {
+			if resolvedHome, symHomeErr := filepath.EvalSymlinks(homeDir); symHomeErr == nil {
+				realHome = filepath.Clean(resolvedHome)
+			}
+		}
+		unsafe := IsUnsafeParent(realParent, goos, realHome)
 		probeOK := true
 		if !unsafe {
 			probeOK, _ = ProbeDirectory(realParent)
